@@ -18,33 +18,31 @@ struct PastingSettingsTab: View {
                         + Text("Hold \u{21e7} while pasting to switch for a single paste.")
                 }
 
-                if DirectPaste.isAvailable {
-                    Toggle(isOn: $pasteIntoActiveApp) {
-                        Text("Paste into the Active App")
-                        Text("Clicking a clip or pressing Return pastes it where you were typing. When off, the clip is only copied.")
-                            + Text(verbatim: " ")
-                            + Text("After the panel closes, Clipbara presses \u{2318}V for you. This needs Accessibility permission, which is used for nothing else.")
+                Toggle(isOn: $pasteIntoActiveApp) {
+                    Text("Paste into the Active App")
+                    Text("Clicking a clip or pressing Return pastes it where you were typing. When off, the clip is only copied.")
+                        + Text(verbatim: " ")
+                        + Text("After the panel closes, Clipbara presses \u{2318}V for you. This needs Accessibility permission, which is used for nothing else.")
+                }
+                .onChange(of: pasteIntoActiveApp) { _, isOn in
+                    if isOn, !DirectPaste.hasPermission {
+                        DirectPaste.requestPermission()
                     }
-                    .onChange(of: pasteIntoActiveApp) { _, isOn in
-                        if isOn, !DirectPaste.hasPermission {
-                            DirectPaste.requestPermission()
-                        }
-                        hasPastePermission = DirectPaste.hasPermission
-                    }
+                    hasPastePermission = DirectPaste.hasPermission
+                }
 
-                    if pasteIntoActiveApp, !hasPastePermission {
-                        LabeledContent {
-                            Button("Open Accessibility Settings\u{2026}") {
-                                DirectPaste.requestPermission()
-                                DirectPaste.openAccessibilitySettings()
-                            }
-                        } label: {
-                            Label("Accessibility permission is off, so clips are only copied.", systemImage: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.orange)
-                            // App Store builds are sandboxed, and macOS neither prompts
-                            // for nor lists a sandboxed app, so the user adds it.
-                            Text("If Clipbara isn't in the list, add it with the + button.")
+                if pasteIntoActiveApp, !hasPastePermission {
+                    LabeledContent {
+                        Button("Open Accessibility Settings\u{2026}") {
+                            DirectPaste.requestPermission()
+                            DirectPaste.openAccessibilitySettings()
                         }
+                    } label: {
+                        Label("Accessibility permission is off, so clips are only copied.", systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                        // App Store builds are sandboxed, and macOS neither prompts
+                        // for nor lists a sandboxed app, so the user adds it.
+                        Text("If Clipbara isn't in the list, add it with the + button.")
                     }
                 }
             }
