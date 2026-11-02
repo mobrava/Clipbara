@@ -1,7 +1,28 @@
 import AppKit
+import Quartz
 
 @MainActor
 final class ClipbaraPanel: NSPanel {
+    weak var previewController: NativeQuickLookController?
+
+    override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool {
+        MainActor.assumeIsolated { previewController != nil }
+    }
+
+    override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        MainActor.assumeIsolated {
+            panel.dataSource = previewController
+            panel.delegate = previewController
+        }
+    }
+
+    override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        MainActor.assumeIsolated {
+            panel.dataSource = nil
+            panel.delegate = nil
+        }
+    }
+
 
     init(contentRect: NSRect) {
         super.init(
@@ -11,7 +32,8 @@ final class ClipbaraPanel: NSPanel {
             defer: true
         )
 
-        level = .floating
+        // The Dock sits above floating windows, including when it auto-reveals.
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) + 1)
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         isOpaque = false
         backgroundColor = .clear

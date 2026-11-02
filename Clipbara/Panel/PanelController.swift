@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import SwiftData
+import Quartz
 
 @MainActor
 @Observable
@@ -19,6 +20,7 @@ final class PanelController {
     /// the panel sits flush against a screen edge next to another display.
     private var presentedScreen: NSScreen?
     private var quickLookPanel: ClipboardQuickLookPanel?
+    private var nativeQuickLook: NativeQuickLookController?
     private var quickLookItem: ClipboardItem?
     private var quickLookZoom: ImageZoomController?
     private(set) var isVisible: Bool = false
@@ -48,12 +50,6 @@ final class PanelController {
     }
 
     private let baseHeight: CGFloat = 280
-    private let minimumPanelWidth: CGFloat = 720
-    private let maximumScreenWidthRatio: CGFloat = 0.90
-    private let estimatedCardWidth: CGFloat = 228
-    private let estimatedCardSpacing: CGFloat = 8
-    private let contentHorizontalPadding: CGFloat = 32
-    private let maximumVisibleCardCount = 6
 
     // MARK: - Screen Selection
 
@@ -96,8 +92,9 @@ final class PanelController {
         // Build the warm panel at its real on screen position. Parking it below
         // the screen would hand it to a display stacked underneath before the
         // first hotkey press ever happens. It stays invisible via `alphaValue`.
-        let screenFrame = activeScreen.visibleFrame
-        let frame = panelFrame(in: screenFrame, itemCount: 0, y: screenFrame.origin.y)
+        let screen = activeScreen
+        let screenFrame = screen.frame
+        let frame = panelFrame(in: screenFrame, itemCount: 0, y: screen.visibleFrame.minY)
 
         let warm = ClipbaraPanel(contentRect: frame)
         warm.alphaValue = 0
@@ -120,9 +117,9 @@ final class PanelController {
         self.appState = appState
 
         let screen = activeScreen
-        let screenFrame = screen.visibleFrame
+        let screenFrame = screen.frame
         let itemCount = visibleItemCount(modelContainer: modelContainer, selectedTab: appState.selectedTab)
-        let endFrame = panelFrame(in: screenFrame, itemCount: itemCount, y: screenFrame.origin.y)
+        let endFrame = panelFrame(in: screenFrame, itemCount: itemCount, y: screen.visibleFrame.minY)
         presentedScreen = screen
 
         if panel == nil {
@@ -200,7 +197,7 @@ final class PanelController {
         guard isVisible, let panel else { return }
 
         let screen = presentedScreen ?? panel.screen ?? activeScreen
-        let screenFrame = screen.visibleFrame
+        let screenFrame = screen.frame
         let targetFrame = panelFrame(in: screenFrame, itemCount: itemCount, y: panel.frame.origin.y)
 
         let currentTarget = resizeTargetFrame ?? panel.frame
@@ -454,7 +451,7 @@ final class PanelController {
         // The cards leave without reporting that the pointer left them.
         appState.hoveredClipID = nil
         anchorKeyboard()
-        if quickLookPanel != nil { hideQuickLook() }
+        if quickLookPanel != nil || nativeQuickLook != nil { hideQuickLook() }
         appState.selectForPreview(nil)
         appState.searchState.selectedIndex = nil
         appState.currentFilteredItems = []
@@ -483,7 +480,8 @@ final class PanelController {
                 // alert), so their text fields receive Return/Escape as expected.
                 if eventWindowNumber != 0,
                    eventWindowNumber != self.panel?.windowNumber,
-                   eventWindowNumber != self.quickLookPanel?.windowNumber {
+                   eventWindowNumber != self.quickLookPanel?.windowNumber,
+                   eventWindowNumber != self.nativeQuickLook?.windowNumber {
                     return false
                 }
 
@@ -520,6 +518,13 @@ final class PanelController {
                    event.modifierFlags.intersection([.command, .option, .control, .shift]) == .command {
                     self.appState?.openSettings()
                     return true
+                }
+
+                if self.nativeQuickLook != nil {
+                    if keyCode == QuickLookKeySetting.keyCode || keyCode == 53 || keyCode == 123 || keyCode == 124 || keyCode == 36 {
+                        return self.processKey(keyCode)
+                    }
+                    return false
                 }
 
                 if self.quickLookPanel != nil {
@@ -660,7 +665,7 @@ final class PanelController {
         if let idx = appState.currentFilteredItems.firstIndex(where: { $0.id == item.id }) {
             appState.searchState.selectedIndex = idx
         }
-        showQuickLook(item: item)
+        showEditor(item: item)
         appState.editingClipID = item.id
     }
 
@@ -709,7 +714,7 @@ final class PanelController {
 
         // Quick Look toggle (user-configurable key, default Space)
         if keyCode == QuickLookKeySetting.keyCode {
-            if quickLookPanel != nil {
+            if quickLookPanel != nil || nativeQuickLook != nil {
                 hideQuickLook()
                 return true
             }
@@ -736,7 +741,7 @@ final class PanelController {
 
         switch keyCode {
         case 53: // Escape
-            if quickLookPanel != nil {
+            if quickLookPanel != nil || nativeQuickLook != nil {
                 hideQuickLook()
                 return true
             }
@@ -760,7 +765,7 @@ final class PanelController {
             anchorKeyboard()
             appState.searchState.moveSelection(by: -1, maxIndex: maxIndex)
             if let idx = appState.searchState.selectedIndex, idx < items.count {
-                if quickLookPanel != nil {
+                if quickLookPanel != nil || nativeQuickLook != nil {
                     updateQuickLook(for: items[idx])
                 } else if appState.previewItem != nil {
                     appState.previewItem = items[idx]
@@ -772,7 +777,7 @@ final class PanelController {
             anchorKeyboard()
             appState.searchState.moveSelection(by: 1, maxIndex: maxIndex)
             if let idx = appState.searchState.selectedIndex, idx < items.count {
-                if quickLookPanel != nil {
+                if quickLookPanel != nil || nativeQuickLook != nil {
                     updateQuickLook(for: items[idx])
                 } else if appState.previewItem != nil {
                     appState.previewItem = items[idx]
@@ -799,6 +804,25 @@ final class PanelController {
     // MARK: - Clipboard Quick Look
 
     private func showQuickLook(item: ClipboardItem) {
+        guard let appState else { return }
+        do {
+            let controller = try NativeQuickLookController(item: item)
+            controller.onClose = { [weak self] in
+                self?.nativeQuickLook = nil
+                self?.quickLookItem = nil
+                self?.panel?.makeKey()
+            }
+            nativeQuickLook?.close()
+            nativeQuickLook = controller
+            quickLookItem = item
+            appState.selectForPreview(nil)
+            if let panel { controller.show(from: panel) }
+        } catch {
+            appState.showToast(String(localized: "Unable to preview this clip."), systemImage: "exclamationmark.triangle")
+        }
+    }
+
+    private func showEditor(item: ClipboardItem) {
         guard let appState else { return }
 
         appState.selectForPreview(nil)
@@ -839,12 +863,17 @@ final class PanelController {
     }
 
     private func updateQuickLook(for item: ClipboardItem) {
-        guard quickLookPanel != nil else { return }
-        showQuickLook(item: item)
+        if nativeQuickLook != nil {
+            showQuickLook(item: item)
+        } else if quickLookPanel != nil {
+            showEditor(item: item)
+        }
     }
 
     private func hideQuickLook() {
         appState?.editingClipID = nil
+        nativeQuickLook?.close()
+        nativeQuickLook = nil
         quickLookPanel?.orderOut(nil)
         quickLookPanel = nil
         quickLookItem = nil
@@ -927,27 +956,6 @@ final class PanelController {
     }
 
     private func panelFrame(in screenFrame: NSRect, itemCount: Int, y: CGFloat) -> NSRect {
-        let panelWidth = targetPanelWidth(for: itemCount, screenWidth: screenFrame.width)
-        let panelX = screenFrame.midX - panelWidth / 2
-
-        return NSRect(
-            x: panelX,
-            y: y,
-            width: panelWidth,
-            height: baseHeight
-        )
-    }
-
-    private func targetPanelWidth(for itemCount: Int, screenWidth: CGFloat) -> CGFloat {
-        let screenMaxWidth = max(360, screenWidth - 48)
-        let maxWidth = min(screenMaxWidth, max(minimumPanelWidth, screenWidth * maximumScreenWidthRatio))
-        let minWidth = min(minimumPanelWidth, maxWidth)
-        let visibleCardCount = min(max(itemCount, 1), maximumVisibleCardCount)
-        let cardContentWidth =
-            CGFloat(visibleCardCount) * estimatedCardWidth +
-            CGFloat(max(visibleCardCount - 1, 0)) * estimatedCardSpacing +
-            contentHorizontalPadding
-
-        return min(max(minWidth, cardContentWidth), maxWidth)
+        return NSRect(x: screenFrame.minX, y: y, width: screenFrame.width, height: baseHeight)
     }
 }
