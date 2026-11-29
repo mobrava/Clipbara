@@ -1292,6 +1292,12 @@
     },
     "Card Size" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño de las tarjetas"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1796,7 +1802,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los clips más antiguos se eliminan. Los clips de los tableros se conservan."
+            "value" : "Se eliminan los clips más antiguos que este plazo. Los clips de los tableros se conservan."
           }
         },
         "ko" : {
@@ -2076,7 +2082,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copia algo, presiona %@, y estará ahí.\nClipbara se ejecuta discretamente en tu barra de menú."
+            "value" : "Copia algo, presiona %@, y estará ahí.\nClipbara se ejecuta discretamente en tu barra de menús."
           }
         },
         "ko" : {
@@ -2104,7 +2110,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo agregar el clip"
+            "value" : "No se pudo añadir el clip"
           }
         },
         "ko" : {
@@ -2524,7 +2530,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elimina cada clip que no esté en un tablero."
+            "value" : "Elimina todos los clips que no estén en un tablero."
           }
         },
         "ko" : {
@@ -3056,7 +3062,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exporta historial, tableros y configuraciones a un archivo JSON."
+            "value" : "Exporta el historial, los tableros y los ajustes a un archivo JSON."
           }
         },
         "ko" : {
@@ -3196,7 +3202,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encuentra Clipbara en cualquier momento a través del %@ en tu barra de menú. Allí están el historial, los tableros y la configuración."
+            "value" : "Encuentra Clipbara en cualquier momento con el %@ de tu barra de menús. Ahí están el historial, los tableros y los ajustes."
           }
         },
         "ko" : {
@@ -3996,7 +4002,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En tu app anterior, ve a Configuración > General > Copia de seguridad > Exportar para guardar un archivo JSON. Luego haz clic en Importar y selecciona ese archivo. Los clips existentes se mantienen y se omiten los duplicados."
+            "value" : "En tu app anterior, ve a Settings > General > Backup > Export para guardar una copia de seguridad en JSON. Luego haz clic en Importar y selecciona ese archivo. Los clips existentes se mantienen y se omiten los duplicados."
           }
         },
         "ko" : {
@@ -4024,7 +4030,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Termina en %@. Puedes desbloquear Clipbara en cualquier momento desde la barra de menú."
+            "value" : "Termina en %@. Puedes desbloquear Clipbara en cualquier momento desde la barra de menús."
           }
         },
         "ko" : {
@@ -4052,7 +4058,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantener historial"
+            "value" : "Conservar historial"
           }
         },
         "ko" : {
@@ -4217,6 +4223,12 @@
     },
     "Main Screen" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pantalla principal"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4242,7 +4254,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Icono de la barra de menú oculto"
+            "value" : "Icono de la barra de menús oculto"
           }
         },
         "ko" : {
@@ -4634,7 +4646,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OK"
+            "value" : "Aceptar"
           }
         },
         "ko" : {
@@ -5082,7 +5094,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pegando"
+            "value" : "Pegar"
           }
         },
         "ko" : {
@@ -5838,6 +5850,12 @@
     },
     "Screen with Active Window" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pantalla con la ventana activa"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5860,6 +5878,12 @@
     },
     "Screen with Pointer" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pantalla con el puntero"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5885,7 +5909,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buscar en portapapeles..."
+            "value" : "Buscar en el portapapeles..."
           }
         },
         "ko" : {
@@ -6025,7 +6049,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar icono en la barra de menú"
+            "value" : "Mostrar icono en la barra de menús"
           }
         },
         "ko" : {
@@ -6050,6 +6074,12 @@
     },
     "Show Panel On" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar el panel en"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6195,7 +6225,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desliza el panel de historial hacia adentro y hacia afuera. Cuando está desactivado, aparece y se cierra de inmediato."
+            "value" : "El panel del historial se desliza al abrirse y al cerrarse. Si está desactivado, aparece y se cierra al instante."
           }
         },
         "ko" : {
@@ -7043,7 +7073,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intenta una búsqueda o filtro diferente"
+            "value" : "Prueba con otra búsqueda u otro filtro"
           }
         },
         "ko" : {
