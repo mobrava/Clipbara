@@ -46,6 +46,27 @@ enum PanelCardSize {
     }
 }
 
+/// Settings > Appearance > Full Screen Width. Off keeps the panel about six
+/// cards wide; on, it spans the usable width of the screen it opens on, so a
+/// large or high resolution display shows more clips without scrolling.
+enum PanelWidth {
+    /// UserDefaults key shared by Settings and the panel. Missing means off.
+    static let defaultsKey = "panelFullWidth"
+
+    static var fillsScreen: Bool {
+        UserDefaults.standard.bool(forKey: defaultsKey)
+    }
+
+    /// - Parameters:
+    ///   - screenWidth: Usable width of the screen the panel opens on, in points.
+    ///   - fittedWidth: Width for the default six-card layout on that screen.
+    ///   - fillsScreen: The Full Screen Width setting.
+    static func width(screenWidth: CGFloat, fittedWidth: CGFloat, fillsScreen: Bool) -> CGFloat {
+        // Whole points keep the panel from landing between pixels at the edges.
+        fillsScreen ? screenWidth.rounded(.down) : fittedWidth
+    }
+}
+
 /// Display used the next time the panel opens.
 enum PanelScreen: String, CaseIterable {
     case pointer, activeWindow, main

@@ -3365,6 +3365,34 @@
         }
       }
     },
+    "Full Screen Width" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo el ancho de la pantalla"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면 전체 너비"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全屏宽度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全螢幕寬度"
+          }
+        }
+      }
+    },
     "Full-screen Quick Look for the selected card." : {
       "localizations" : {
         "es" : {
@@ -6384,6 +6412,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "啟用或結束貼上佇列"
+          }
+        }
+      }
+    },
+    "Stretch the panel across the screen to show more clips at once." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extiende el panel a lo ancho de la pantalla para ver más clips a la vez."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패널을 화면 가로 끝까지 펼쳐 한 번에 더 많은 클립을 보여 줍니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将面板横向铺满屏幕，一次显示更多剪贴项目。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將面板橫向延展至整個螢幕，一次顯示更多剪貼項目。"
           }
         }
       }

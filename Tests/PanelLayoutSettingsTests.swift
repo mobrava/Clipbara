@@ -102,4 +102,20 @@ final class PanelLayoutSettingsTests: XCTestCase {
         XCTAssertEqual(PanelScreen.screenIndex(forWindow: CGRect(x: -100, y: 150, width: 420, height: 250), in: frames), 0)
         XCTAssertNil(PanelScreen.screenIndex(forWindow: CGRect(x: 1200, y: 100, width: 100, height: 100), in: frames))
     }
+
+    /// Off keeps the fitted six-card width; on spans the screen, e.g. a 4K display at a scaled 3008 pt.
+    func testFullScreenWidth() {
+        XCTAssertEqual(PanelWidth.width(screenWidth: 3008, fittedWidth: 1428, fillsScreen: false), 1428)
+        XCTAssertEqual(PanelWidth.width(screenWidth: 3008, fittedWidth: 1428, fillsScreen: true), 3008)
+        XCTAssertEqual(PanelWidth.width(screenWidth: 1512.5, fittedWidth: 1428, fillsScreen: true), 1512)
+    }
+
+    /// The setting is off until the user turns it on.
+    func testFullScreenWidthDefaultsOff() {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: PanelWidth.defaultsKey)
+        defer { defaults.set(saved, forKey: PanelWidth.defaultsKey) }
+        defaults.removeObject(forKey: PanelWidth.defaultsKey)
+        XCTAssertFalse(PanelWidth.fillsScreen)
+    }
 }

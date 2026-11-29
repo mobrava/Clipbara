@@ -220,13 +220,13 @@ final class PanelController {
         container.fitHostedViewWidth()
     }
 
-    /// Resizes the visible panel on its current display as the Card Size slider moves.
-    func resizeForCardSize() {
-        guard isVisible, !isHiding, let panel else { return }
-        // Preserve the bottom edge and width while the pointer is over Settings.
-        var frame = panel.frame
-        frame.size.height = PanelCardSize.currentHeight
-        panel.setFrame(frame, display: true)
+    /// Resizes the visible panel on its current display as the Card Size slider
+    /// or the Full Screen Width toggle changes.
+    func resizeForLayoutSettings() {
+        guard isVisible, !isHiding, let panel,
+              let screenFrame = (presentedScreen ?? panel.screen)?.visibleFrame else { return }
+        // Preserve the bottom edge while the pointer is over Settings.
+        panel.setFrame(panelFrame(in: screenFrame, y: panel.frame.minY), display: true)
         refitContent()
     }
 
@@ -963,6 +963,13 @@ final class PanelController {
     /// switching between history and a small pinboard, and the centered tab
     /// bar moved with it.
     private func targetPanelWidth(screenWidth: CGFloat) -> CGFloat {
+        PanelWidth.width(screenWidth: screenWidth,
+                         fittedWidth: fittedPanelWidth(screenWidth: screenWidth),
+                         fillsScreen: PanelWidth.fillsScreen)
+    }
+
+    /// About six cards wide, within 90% of the screen.
+    private func fittedPanelWidth(screenWidth: CGFloat) -> CGFloat {
         let screenMaxWidth = max(360, screenWidth - 48)
         let maxWidth = min(screenMaxWidth, max(minimumPanelWidth, screenWidth * maximumScreenWidthRatio))
         let minWidth = min(minimumPanelWidth, maxWidth)

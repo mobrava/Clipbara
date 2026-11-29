@@ -8,6 +8,7 @@ struct HistoryPanelView: View {
     @Query(sort: \ClipboardItem.copiedAt, order: .reverse)
     private var items: [ClipboardItem]
     @AppStorage(PanelCardSize.defaultsKey) private var panelHeight = PanelCardSize.defaultHeight
+    @AppStorage(PanelWidth.defaultsKey) private var fillsScreen = false
     @State private var showsIPhoneNotice = IPhoneAppNotice.shouldShow(syncEnabled: Self.syncEnabled)
 
     private static var syncEnabled: Bool {
@@ -88,7 +89,8 @@ struct HistoryPanelView: View {
                     .zIndex(10)
             }
         }
-        .onChange(of: panelHeight) { _, _ in appState.panelController.resizeForCardSize() }
+        .onChange(of: panelHeight) { _, _ in appState.panelController.resizeForLayoutSettings() }
+        .onChange(of: fillsScreen) { _, _ in appState.panelController.resizeForLayoutSettings() }
         .animation(.easeOut(duration: 0.16), value: appState.panelToast)
     }
 }

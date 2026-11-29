@@ -19,6 +19,7 @@ enum AppTheme: String, CaseIterable {
 struct AppearanceSettingsTab: View {
     @AppStorage(PanelCardSize.defaultsKey) private var panelHeight = PanelCardSize.defaultHeight
     @AppStorage(PanelScreen.defaultsKey) private var panelScreen = PanelScreen.pointer
+    @AppStorage(PanelWidth.defaultsKey) private var fillsScreen = false
     @AppStorage("appTheme") private var appTheme: String = AppTheme.system.rawValue
     @AppStorage(PanelController.animatesPanelDefaultsKey) private var animatesPanel: Bool = true
     @State private var reducesMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -51,6 +52,11 @@ struct AppearanceSettingsTab: View {
                     Text(verbatim: scale)
                         .monospacedDigit()
                 }
+            }
+
+            Toggle(isOn: $fillsScreen) {
+                Text("Full Screen Width")
+                Text("Stretch the panel across the screen to show more clips at once.")
             }
 
             Picker("Show Panel On", selection: $panelScreen) {
