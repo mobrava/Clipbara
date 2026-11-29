@@ -6,6 +6,25 @@
     <description>Most recent changes with links to updates.</description>
     <language>en</language>
     <item>
+      <title>Version 1.5.4</title>
+      <sparkle:version>47</sparkle:version>
+      <sparkle:shortVersionString>1.5.4</sparkle:shortVersionString>
+      <description><![CDATA[
+        <ul>
+          <li>Adjust card size in Settings &gt; Appearance.</li>
+          <li>Choose where the history panel opens: the display with the pointer, the active window, or the main display.</li>
+          <li>Added Traditional Chinese (Taiwan) support.</li>
+        </ul>
+      ]]></description>
+      <pubDate>Sun, 29 Nov 2026 01:40:23 +0000</pubDate>
+      <enclosure
+        url="https://github.com/mobrava/Clipbara/releases/download/v1.5.4/Clipbara-v1.5.4.dmg"
+        type="application/octet-stream"
+        sparkle:edSignature="ktTfyNuuAzj369lqQK3PDdqimXGamvntAmJSv1yUH61S8noEZDQbqyYHG5UbrZ2Ng2gT+EO5apQysDy5unC7Ag=="
+        length="3514431"
+      />
+    </item>
+    <item>
       <title>Version 1.5.3</title>
       <sparkle:version>45</sparkle:version>
       <sparkle:shortVersionString>1.5.3</sparkle:shortVersionString>
