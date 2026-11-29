@@ -133,6 +133,31 @@ struct ClipbaraApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var menuBarClickMonitor: Any?
+
+    /// Settings > General > Click Menu Bar Icon > Open History. The status
+    /// item window belongs to this app, so a local monitor sees the click
+    /// before the menu bar extra opens its menu.
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        menuBarClickMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
+            let type = event.type
+            let modifiers = event.modifierFlags
+            let windowNumber = event.windowNumber
+            let handled: Bool = MainActor.assumeIsolated {
+                let window = NSApp.window(withWindowNumber: windowNumber)
+                guard MenuBarIconClick.opensHistory(
+                    type: type,
+                    modifiers: modifiers,
+                    windowClassName: window.map { String(describing: Swift.type(of: $0)) },
+                    setting: .current
+                ) else { return false }
+                AppState.shared.togglePanel()
+                return true
+            }
+            return handled ? nil : event
+        }
+    }
+
     /// Opening Clipbara again while it runs (Finder, Spotlight, `open -a`)
     /// opens Settings, which is the way back when the menu bar icon is
     /// hidden (#25). Rectangle and BetterDisplay do the same.

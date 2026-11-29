@@ -10,6 +10,7 @@ struct GeneralSettingsTab: View {
     @AppStorage(HistoryRetention.defaultsKey) private var retentionDays: Int = HistoryRetention.forever.rawValue
     @State private var launchAtLogin: Bool = SMAppService.mainApp.status == .enabled
     @AppStorage(AppState.showsMenuBarIconDefaultsKey) private var showsMenuBarIcon = true
+    @AppStorage(MenuBarIconClick.defaultsKey) private var menuBarIconClick = MenuBarIconClick.showMenu
     @State private var showHiddenIconNotice = false
     @State private var pendingRetention: HistoryRetention?
     @State private var pendingRetentionCount = 0
@@ -44,6 +45,20 @@ struct GeneralSettingsTab: View {
                 }
                 .onChange(of: showsMenuBarIcon) { _, isShown in
                     if !isShown { showHiddenIconNotice = true }
+                }
+
+                if showsMenuBarIcon {
+                    Picker(selection: $menuBarIconClick) {
+                        ForEach(MenuBarIconClick.allCases) { action in
+                            Text(action.title).tag(action)
+                        }
+                    } label: {
+                        Text("Click Menu Bar Icon")
+                        if menuBarIconClick == .openHistory {
+                            Text("Right-click or Control-click the icon for the menu.")
+                        }
+                    }
+                    .pickerStyle(.menu)
                 }
 
                 if !showsMenuBarIcon {

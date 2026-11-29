@@ -220,6 +220,7 @@ targets:
       - path: Clipbara/Utilities/PanelLayoutSettings.swift
       - path: Clipbara/Utilities/QuickLookLayout.swift
       - path: Clipbara/Utilities/CodeTextDetector.swift
+      - path: Clipbara/Utilities/MenuBarIconClick.swift
       - path: Clipbara/Utilities/PasteKeyCode.swift
       - path: Clipbara/Utilities/ClipQueueList.swift
       - path: Clipbara/Utilities/HistoryRetention.swift
