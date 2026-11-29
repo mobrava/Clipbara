@@ -6,6 +6,25 @@
     <description>Most recent changes with links to updates.</description>
     <language>en</language>
     <item>
+      <title>Version 1.5.5</title>
+      <sparkle:version>49</sparkle:version>
+      <sparkle:shortVersionString>1.5.5</sparkle:shortVersionString>
+      <description><![CDATA[
+<ul>
+<li>Turn on Settings &gt; Appearance &gt; Full Screen Width to stretch the history panel across the screen and see more clips at once.</li>
+<li>Added Spanish.</li>
+<li>English text now reads "1 clip" instead of "1 clips".</li>
+</ul>
+]]></description>
+      <pubDate>Sun, 29 Nov 2026 23:19:27 +0000</pubDate>
+      <enclosure
+        url="https://github.com/mobrava/Clipbara/releases/download/v1.5.5/Clipbara-v1.5.5.dmg"
+        type="application/octet-stream"
+        sparkle:edSignature="I0fohNPe+Cfs6o/NR0Olz1zFaLt5baJGVD6zDJZW8uVXl6kO18VW4kqEzunOdEclg8Iv3BcSa22kTbBiiiiqAw=="
+        length="3511986"
+      />
+    </item>
+    <item>
       <title>Version 1.5.4</title>
       <sparkle:version>47</sparkle:version>
       <sparkle:shortVersionString>1.5.4</sparkle:shortVersionString>
