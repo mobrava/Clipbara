@@ -111,6 +111,8 @@ struct ClipboardQuickLookView: View {
     private enum Metrics {
         static let toolbarHeight: CGFloat = 44
         static let footerHeight: CGFloat = 30
+        static let footerFontSize: CGFloat = 11.5
+        static let footerPadding: CGFloat = 16
         static let sheetInset: CGFloat = 8
         static let sheetCornerRadius: CGFloat = 10
         static var chromeHeight: CGFloat { toolbarHeight + footerHeight }
@@ -139,8 +141,9 @@ struct ClipboardQuickLookView: View {
                 textHeight: contentFit.height, chrome: Metrics.chromeHeight, maxHeight: maxHeight
             )
             if isEditing {
-                // Room to keep typing, and for the hint in the footer.
-                width = min(max(width, 520), maxWidth)
+                // Room to keep typing, and for the whole hint in the footer
+                // at full size: the Spanish one is about 560 pt wide.
+                width = min(max(width, 520, Self.editingHintWidth + Metrics.footerPadding * 2), maxWidth)
                 height = max(height, min(360, maxHeight))
             }
             return CGSize(width: width, height: height)
@@ -173,6 +176,16 @@ struct ClipboardQuickLookView: View {
             height: min(max(height, 260), maxHeight)
         )
     }
+
+    private static let editingHint = String(
+        localized: "Editing. \u{2318}S saves, Esc cancels. The change shows everywhere this clip is pinned."
+    )
+
+    /// Width of the editing hint in the current language, measured once.
+    private static let editingHintWidth: CGFloat = {
+        let font = NSFont.systemFont(ofSize: Metrics.footerFontSize, weight: .medium)
+        return (editingHint as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
+    }()
 
     private enum LinkMetrics {
         static let width: CGFloat = 520
@@ -382,9 +395,13 @@ struct ClipboardQuickLookView: View {
             Button {
                 zoom.toggleFitAndActualSize()
             } label: {
+                // Grows for longer words, like Traditional Chinese's 6 characters.
                 Text(zoom.isFitted ? String(localized: "Fit") : "\(Int((zoom.magnification * 100).rounded()))%")
                     .font(.system(size: 11, weight: .medium).monospacedDigit())
-                    .frame(width: 44, height: 26)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 6)
+                    .frame(minWidth: 44, minHeight: 26)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -584,7 +601,7 @@ struct ClipboardQuickLookView: View {
     private var footer: some View {
         HStack(spacing: 6) {
             if isEditing {
-                Text("Editing. \u{2318}S saves, Esc cancels. The change shows everywhere this clip is pinned.")
+                Text(Self.editingHint)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             } else {
@@ -595,9 +612,9 @@ struct ClipboardQuickLookView: View {
             }
             Spacer(minLength: 0)
         }
-        .font(.system(size: 11.5, weight: .medium))
+        .font(.system(size: Metrics.footerFontSize, weight: .medium))
         .foregroundStyle(.secondary)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, Metrics.footerPadding)
         .frame(height: Metrics.footerHeight)
     }
 
