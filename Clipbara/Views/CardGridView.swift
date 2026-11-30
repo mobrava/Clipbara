@@ -52,6 +52,10 @@ struct CardGridView: View {
                                             restoreSelectionAfterDeletingItem(at: index)
                                         }
                                     )
+                                    .reportsSelectedCardFrame(
+                                        appState.selectedTab == .history
+                                            && appState.searchState.selectedIndex == index
+                                    )
                                     .id(item.id)
                                 }
                             }

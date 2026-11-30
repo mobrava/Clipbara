@@ -1,219 +1,376 @@
 import SwiftUI
 import AppKit
 
+/// How PanelController tells the preview where the shelf is.
+struct QuickLookAnchor {
+    /// Added to a frame from `AppState.selectedCardFrame` (the panel's SwiftUI
+    /// space) to get the overlay's.
+    var offset: CGSize = .zero
+    /// Pointer tip when no card frame is known: just above the shelf.
+    var fallbackTipY: CGFloat
+}
+
+/// Space-bar preview of a clip. A bubble above the shelf that points at the
+/// selected card and follows the panel's light or dark appearance: the clip
+/// sits on a sheet colored like the cards, inside the shelf's own material.
 struct ClipboardQuickLookView: View {
     let item: ClipboardItem
-    /// Keep the preview above the shelf as its card size changes.
-    @AppStorage(PanelCardSize.defaultsKey) private var storedHeight = PanelCardSize.defaultHeight
-    private var shelfHeight: CGFloat { PanelCardSize.clampedHeight(storedHeight) }
+    @ObservedObject var zoom: ImageZoomController
+    /// Size of the overlay, which covers the usable area of the screen.
+    let overlaySize: CGSize
+    let anchor: QuickLookAnchor
     let onClose: () -> Void
     let onPaste: () -> Void
-    @ObservedObject var zoom: ImageZoomController
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(AppState.self) private var appState
     @State private var draft = ""
 
+    private let image: NSImage?
+    private let imagePixels: (width: Int, height: Int)?
+    private let charCount: Int
+    private let isCodeLike: Bool
+    /// Bubble size for text, links and files before it is capped to the
+    /// room above the shelf.
+    private let contentFit: CGSize
+
     private var isEditing: Bool { appState.editingClipID == item.id }
-    @State private var cachedImage: NSImage?
-    @State private var imageMetadata: (width: Int, height: Int)?
-    @State private var cachedCharCount: Int = 0
-    @State private var cachedIsCodeLike: Bool = false
 
     init(
         item: ClipboardItem,
         zoom: ImageZoomController,
+        overlaySize: CGSize,
+        anchor: QuickLookAnchor,
         onClose: @escaping () -> Void,
         onPaste: @escaping () -> Void
     ) {
         self.item = item
         self.zoom = zoom
+        self.overlaySize = overlaySize
+        self.anchor = anchor
         self.onClose = onClose
         self.onPaste = onPaste
-        // Decode up front so the bubble is sized to the image on the very first frame
-        // instead of flashing at full size and then shrinking.
-        _cachedImage = State(initialValue: item.contentType == .image ? NSImage(data: item.rawData) : nil)
+
+        // Everything the bubble's size depends on is worked out here, so the
+        // first frame already has the final size instead of jumping.
+        if item.contentType == .image {
+            let decoded = NSImage(data: item.rawData)
+            image = decoded
+            imagePixels = decoded?.representations.first.map { ($0.pixelsWide, $0.pixelsHigh) }
+            charCount = 0
+            isCodeLike = false
+            contentFit = .zero
+        } else {
+            let text = item.textContent ?? ""
+            image = nil
+            imagePixels = nil
+            charCount = text.count
+            isCodeLike = CodeTextDetector.looksLikeCode(text)
+            switch item.contentType {
+            case .plainText, .richText, .html, .unknown:
+                contentFit = Self.fitText(text, isCode: isCodeLike, containerWidth: overlaySize.width)
+            case .url:
+                contentFit = Self.fitLink(
+                    title: URL(string: text)?.host ?? text, titleLines: 1,
+                    detail: text, detailFont: Self.linkDetailFont(monospaced: true),
+                    containerWidth: overlaySize.width
+                )
+            case .fileURL:
+                contentFit = Self.fitLink(
+                    title: text.components(separatedBy: "/").last ?? text, titleLines: 2,
+                    detail: text, detailFont: Self.linkDetailFont(monospaced: false),
+                    containerWidth: overlaySize.width
+                )
+            case .image, .color:
+                contentFit = .zero
+            }
+        }
     }
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .bottom) {
-                Color.black.opacity(colorScheme == .dark ? 0.26 : 0.16)
-                    .ignoresSafeArea()
-                    .onTapGesture(perform: onClose)
+        let tipY = pointerTipY
+        let size = bubbleSize(maxHeight: QuickLookLayout.maxBubbleHeight(tipY: tipY))
+        let placement = QuickLookLayout.place(size: size, anchorX: cardFrame?.midX, tipY: tipY, in: overlaySize)
 
-                quickLookBubble(in: geo.size)
-                    .padding(.bottom, shelfHeight + 18)
-                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottom)))
-            }
+        ZStack(alignment: .topLeading) {
+            // Catches clicks around the bubble so they close it, without
+            // dimming the shelf. A fully clear area of the window would let
+            // the click through to the app underneath.
+            Color.black.opacity(0.01)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onClose)
+
+            bubble(size: size, pointerX: placement.pointerX)
+                .offset(x: placement.bubble.minX, y: placement.bubble.minY)
         }
-        .task(id: item.id) {
-            if item.contentType == .image {
-                let image = cachedImage ?? NSImage(data: item.rawData)
-                cachedImage = image
-                if let rep = image?.representations.first {
-                    imageMetadata = (rep.pixelsWide, rep.pixelsHigh)
-                }
-                cachedCharCount = 0
-                cachedIsCodeLike = false
-            } else {
-                cachedImage = nil
-                imageMetadata = nil
+        .frame(width: overlaySize.width, height: overlaySize.height, alignment: .topLeading)
+    }
 
-                let text = item.textContent ?? ""
-                cachedCharCount = text.count
-                let sample = text.prefix(2000)
-                let codeKeywords = ["func ", "var ", "let ", "class ", "struct ", "import ", "def ", "return ", "if ", "for ", "{", "}"]
-                cachedIsCodeLike = codeKeywords.contains { sample.contains($0) }
+    // MARK: - Placement
+
+    private enum Metrics {
+        static let toolbarHeight: CGFloat = 44
+        static let footerHeight: CGFloat = 30
+        static let sheetInset: CGFloat = 8
+        static let sheetCornerRadius: CGFloat = 10
+        static var chromeHeight: CGFloat { toolbarHeight + footerHeight }
+    }
+
+    /// The selected card in the overlay's coordinates.
+    private var cardFrame: CGRect? {
+        guard let frame = appState.selectedCardFrame else { return nil }
+        let mapped = frame.offsetBy(dx: anchor.offset.width, dy: anchor.offset.height)
+        // A frame outside the screen is stale; fall back to the shelf.
+        guard mapped.minY > 0, mapped.minY < overlaySize.height else { return nil }
+        return mapped
+    }
+
+    private var pointerTipY: CGFloat {
+        cardFrame.map { $0.minY - QuickLookLayout.tipGap } ?? anchor.fallbackTipY
+    }
+
+    private func bubbleSize(maxHeight: CGFloat) -> CGSize {
+        let maxWidth = max(0, overlaySize.width - QuickLookLayout.screenMargin * 2)
+
+        switch item.contentType {
+        case .plainText, .richText, .html, .unknown:
+            var width = contentFit.width
+            var height = QuickLookLayout.textBubbleHeight(
+                textHeight: contentFit.height, chrome: Metrics.chromeHeight, maxHeight: maxHeight
+            )
+            if isEditing {
+                // Room to keep typing, and for the hint in the footer.
+                width = min(max(width, 520), maxWidth)
+                height = max(height, min(360, maxHeight))
             }
+            return CGSize(width: width, height: height)
+        case .image:
+            return imageBubbleSize(maxWidth: min(overlaySize.width * 0.72, 1080, maxWidth), maxHeight: maxHeight)
+        case .url, .fileURL:
+            return CGSize(width: min(contentFit.width, maxWidth), height: min(contentFit.height, maxHeight))
+        case .color:
+            return CGSize(width: min(440, maxWidth), height: min(260, maxHeight))
         }
     }
 
-    private static let toolbarHeight: CGFloat = 48
-    private static let footerHeight: CGFloat = 36
-    private static let minImageBubbleWidth: CGFloat = 520
-    private static let minImageBubbleHeight: CGFloat = 300
-
-    /// Text and other types keep the large fixed bubble. Images get a bubble shaped
-    /// like the image at its fitted size, so there is no dead checkerboard around it.
-    private func bubbleSize(in size: CGSize) -> CGSize {
-        let maxWidth = min(size.width * 0.72, 1080)
-        // Leave enough room for the shelf, bubble pointer, and outer margins on shorter displays.
-        let availableHeight = max(0, size.height - shelfHeight - 68)
-        // Shrink below the usual preview minimum when the selected card size needs the space.
-        let maxHeight = min(availableHeight, max(availableHeight * 0.86, 360), 720)
-
-        guard item.contentType == .image,
-              let image = cachedImage,
-              image.size.width > 0, image.size.height > 0 else {
-            return CGSize(width: maxWidth, height: maxHeight)
+    /// Images get a bubble shaped like the image at its fitted size, so there
+    /// is no dead checkerboard around it.
+    private func imageBubbleSize(maxWidth: CGFloat, maxHeight: CGFloat) -> CGSize {
+        guard let image, image.size.width > 0, image.size.height > 0 else {
+            return CGSize(width: min(520, maxWidth), height: min(320, maxHeight))
         }
-
-        let chrome = Self.toolbarHeight + Self.footerHeight + 2
+        let chromeWidth = Metrics.sheetInset * 2
         let margin = ZoomingImageScrollView.fitMargin * 2
-        let maxContent = CGSize(width: maxWidth - margin, height: maxHeight - chrome - margin)
+        let maxContent = CGSize(
+            width: maxWidth - chromeWidth - margin,
+            height: maxHeight - Metrics.chromeHeight - margin
+        )
         let scale = min(1, maxContent.width / image.size.width, maxContent.height / image.size.height)
-        let width = image.size.width * scale + margin
-        let height = image.size.height * scale + margin + chrome
+        let width = image.size.width * scale + margin + chromeWidth
+        let height = image.size.height * scale + margin + Metrics.chromeHeight
         return CGSize(
-            width: min(max(width, Self.minImageBubbleWidth), maxWidth),
-            height: min(max(height, Self.minImageBubbleHeight), maxHeight)
+            width: min(max(width, 440), maxWidth),
+            height: min(max(height, 260), maxHeight)
         )
     }
 
-    private func quickLookBubble(in size: CGSize) -> some View {
-        let bubble = bubbleSize(in: size)
+    private enum LinkMetrics {
+        static let width: CGFloat = 520
+        static let padding: CGFloat = 18
+        static let iconSize: CGFloat = 52
+        static let iconSpacing: CGFloat = 14
+        static let titleFontSize: CGFloat = 17
+        static let detailFontSize: CGFloat = 12.5
+        static let detailMaxLines = 5
+    }
+
+    private static func linkDetailFont(monospaced: Bool) -> NSFont {
+        monospaced
+            ? .monospacedSystemFont(ofSize: LinkMetrics.detailFontSize, weight: .regular)
+            : .systemFont(ofSize: LinkMetrics.detailFontSize)
+    }
+
+    /// Links and files: an icon beside a title and the full address. The
+    /// bubble is only as tall as those lines.
+    private static func fitLink(title: String, titleLines: Int, detail: String, detailFont: NSFont,
+                                containerWidth: CGFloat) -> CGSize {
+        let width = min(LinkMetrics.width, max(0, containerWidth - QuickLookLayout.screenMargin * 2))
+        let textWidth = max(1, width - Metrics.sheetInset * 2 - LinkMetrics.padding * 2
+            - LinkMetrics.iconSize - LinkMetrics.iconSpacing)
+        let options: NSString.DrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
+        let bound = CGSize(width: textWidth, height: CGFloat.greatestFiniteMagnitude)
+
+        let titleFont = NSFont.systemFont(ofSize: LinkMetrics.titleFontSize, weight: .semibold)
+        let titleLineHeight = ceil(titleFont.ascender - titleFont.descender + titleFont.leading)
+        let titleHeight = min(
+            NSAttributedString(string: title, attributes: [.font: titleFont]).boundingRect(with: bound, options: options).height,
+            titleLineHeight * CGFloat(titleLines)
+        )
+        let detailLineHeight = ceil(detailFont.ascender - detailFont.descender + detailFont.leading)
+        let detailHeight = min(
+            NSAttributedString(string: detail, attributes: [.font: detailFont]).boundingRect(with: bound, options: options).height,
+            detailLineHeight * CGFloat(LinkMetrics.detailMaxLines)
+        )
+        let content = max(LinkMetrics.iconSize, titleHeight.rounded(.up) + 5 + detailHeight.rounded(.up))
+        return CGSize(width: width, height: Metrics.chromeHeight + LinkMetrics.padding * 2 + content + 4)
+    }
+
+    /// Width from the clip's widest line, height from its wrapped text, both
+    /// measured with the font the text view uses.
+    private static func fitText(_ text: String, isCode: Bool, containerWidth: CGFloat) -> CGSize {
+        let insets = QuickLookTextStyle.insets
+        let horizontalPadding = Metrics.sheetInset * 2 + insets.left + insets.right
+        // Long clips fill the tallest bubble anyway; measuring all of a huge
+        // clip would only delay the preview.
+        let limit = 4000
+        let isLong = text.count > limit
+        let sample = isLong ? String(text.prefix(limit)) : (text.isEmpty ? " " : text)
+        let attributed = NSAttributedString(string: sample, attributes: QuickLookTextStyle.attributes(isCode: isCode))
+        let options: NSString.DrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
+
+        let widest = attributed.boundingRect(
+            with: CGSize(width: 10_000, height: CGFloat.greatestFiniteMagnitude), options: options
+        ).width
+        let width = QuickLookLayout.textBubbleWidth(
+            widestLine: widest, horizontalPadding: horizontalPadding, containerWidth: containerWidth
+        )
+        guard !isLong else { return CGSize(width: width, height: 100_000) }
+
+        let textHeight = attributed.boundingRect(
+            with: CGSize(width: max(1, width - horizontalPadding), height: CGFloat.greatestFiniteMagnitude),
+            options: options
+        ).height
+        // A few points of slack: the text view's layout can run a little
+        // taller than this measurement, and a short clip shouldn't scroll.
+        return CGSize(width: width, height: textHeight.rounded(.up) + insets.top + insets.bottom + 6)
+    }
+
+    // MARK: - Bubble
+
+    private func bubble(size: CGSize, pointerX: CGFloat) -> some View {
+        let shape = QuickLookBubbleShape(pointerX: pointerX)
+        let isDark = colorScheme == .dark
 
         return VStack(spacing: 0) {
-            VStack(spacing: 0) {
-                toolbar
-                Divider().opacity(0.35)
-                content
-                Divider().opacity(0.35)
-                footer
-            }
-            .frame(width: bubble.width, height: bubble.height)
-            .background(.regularMaterial)
-            .background(bubbleTint)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(borderColor, lineWidth: 0.75)
-            )
-            .shadow(color: .black.opacity(0.22), radius: 28, y: 10)
-            .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
-
-            BubblePointer()
-                .fill(bubblePointerFill)
-                .frame(width: 32, height: 14)
-                .overlay(
-                    BubblePointer()
-                        .stroke(borderColor, lineWidth: 0.75)
-                )
-                .offset(y: -1)
+            toolbar
+            sheet
+            footer
         }
-        .environment(\.colorScheme, .dark)
+        .frame(width: size.width, height: size.height)
+        .padding(.bottom, QuickLookLayout.pointerSize.height)
+        .background {
+            QuickLookBubbleMaterial(material: isDark ? .hudWindow : .popover, shape: shape)
+        }
+        .overlay {
+            shape.stroke(isDark ? Color.white.opacity(0.13) : Color.black.opacity(0.10), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        .background { QuickLookBubbleShadow(shape: shape, isDark: isDark) }
+        .contentShape(shape)
+        // Clicks inside the bubble must not reach the backdrop and close it.
         .onTapGesture { }
     }
 
-    private var toolbar: some View {
-        let tint = DesignTokens.typeTint(for: item.contentType, itemColor: item.textContent)
+    private var sheet: some View {
+        let corner = RoundedRectangle(cornerRadius: Metrics.sheetCornerRadius, style: .continuous)
+        return content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(DesignTokens.Card.backgroundColor(for: colorScheme))
+            .clipShape(corner)
+            .overlay(corner.strokeBorder(DesignTokens.Card.borderColor(for: colorScheme), lineWidth: 0.5))
+            .padding(.horizontal, Metrics.sheetInset)
+    }
 
-        return HStack(spacing: 10) {
+    // MARK: - Toolbar
+
+    private var toolbar: some View {
+        HStack(spacing: 8) {
             Button(action: onClose) {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 18))
-                    .foregroundStyle(.secondary.opacity(0.75))
+                    .font(.system(size: 15))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("Close")
 
-            HStack(spacing: 6) {
-                Image(systemName: item.contentType.systemImage)
-                    .font(.system(size: 12, weight: .semibold))
-                Text(item.userTitle ?? item.contentType.displayName)
-                    .font(.system(size: 13, weight: .semibold))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(tint)
+            typeBadge
+                .layoutPriority(1)
 
             if let appName = item.sourceAppName {
-                Text("·")
-                    .foregroundStyle(.quaternary)
-                Text(appName)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                HStack(spacing: 5) {
+                    if let bundleId = item.sourceAppBundleId {
+                        Image(nsImage: AppIconProvider.icon(for: bundleId, size: 32))
+                            .resizable()
+                            .frame(width: 16, height: 16)
+                    }
+                    Text(appName)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
 
-            Spacer()
+            Spacer(minLength: 8)
 
-            if item.contentType == .image, cachedImage != nil {
+            if item.contentType == .image, image != nil {
                 zoomControls
-            }
-
-            if let bundleId = item.sourceAppBundleId {
-                Image(nsImage: AppIconProvider.icon(for: bundleId, size: 24))
-                    .resizable()
-                    .frame(width: 24, height: 24)
-                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
             }
 
             if isEditing {
                 editButtons
             } else {
-            if AppState.canEdit(item) {
-                Button {
-                    appState.editingClipID = item.id
-                } label: {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 13, weight: .medium))
-                        .frame(width: 28, height: 28)
-                        .background(Color.primary.opacity(0.08))
-                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                if AppState.canEdit(item) {
+                    Button {
+                        appState.editingClipID = item.id
+                    } label: {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 26, height: 26)
+                            .background(toolbarButtonBackground, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Edit Text (\u{2318}E)")
                 }
-                .buttonStyle(.plain)
-                .help("Edit Text (\u{2318}E)")
-            }
 
-            Button(action: onPaste) {
-                HStack(spacing: 5) {
-                    Image(systemName: "doc.on.clipboard")
-                        .font(.system(size: 11, weight: .medium))
+                Button(action: onPaste) {
                     Text("Paste")
                         .font(.system(size: 12, weight: .semibold))
+                        .padding(.horizontal, 12)
+                        .frame(height: 26)
+                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .foregroundStyle(.white)
                 }
-                .padding(.horizontal, 12)
-                .frame(height: 28)
-                .background(Color.accentColor.opacity(0.13))
-                .foregroundStyle(Color.accentColor)
-                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-            }
-            .buttonStyle(.plain)
+                .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 16)
-        .frame(height: Self.toolbarHeight)
+        .padding(.leading, 12)
+        .padding(.trailing, 10)
+        .frame(height: Metrics.toolbarHeight)
+    }
+
+    /// The same badge the card shows, so the preview reads as that card.
+    private var typeBadge: some View {
+        let tint = DesignTokens.typeTint(for: item.contentType, itemColor: item.textContent)
+
+        return HStack(spacing: 5) {
+            Image(systemName: item.contentType.systemImage)
+                .font(.system(size: 10, weight: .semibold))
+            Text(item.userTitle ?? item.contentType.displayName)
+                .font(DesignTokens.Header.titleFont)
+                .lineLimit(1)
+        }
+        .foregroundStyle(tint)
+        .padding(.vertical, DesignTokens.Header.badgeVerticalPadding)
+        .padding(.horizontal, DesignTokens.Header.badgeHorizontalPadding)
+        .background(tint.opacity(colorScheme == .dark ? 0.18 : 0.16))
+        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Header.badgeCornerRadius, style: .continuous))
+    }
+
+    private var toolbarButtonBackground: Color {
+        Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.07)
     }
 
     private var zoomControls: some View {
@@ -258,6 +415,38 @@ struct ClipboardQuickLookView: View {
         .help(help)
     }
 
+    private var canSave: Bool {
+        draft != (item.textContent ?? "") && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    @ViewBuilder
+    private var editButtons: some View {
+        Button("Cancel") { appState.cancelEdit() }
+            .buttonStyle(.plain)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 10)
+            .frame(height: 26)
+
+        Button {
+            appState.saveEdit(item, text: draft)
+        } label: {
+            Text("Save")
+                .font(.system(size: 12, weight: .semibold))
+                .padding(.horizontal, 14)
+                .frame(height: 26)
+                .background(Color.accentColor.opacity(canSave ? 1 : 0.35),
+                            in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .foregroundStyle(.white.opacity(canSave ? 1 : 0.7))
+        }
+        .buttonStyle(.plain)
+        .disabled(!canSave)
+        .keyboardShortcut("s", modifiers: .command)
+        .help("Save (\u{2318}S)")
+    }
+
+    // MARK: - Content
+
     @ViewBuilder
     private var content: some View {
         switch item.contentType {
@@ -278,94 +467,65 @@ struct ClipboardQuickLookView: View {
     private var textContent: some View {
         Group {
             if isEditing {
-                EditableTextView(text: $draft, isMonospaced: cachedIsCodeLike, fontSize: 14, lineSpacing: 5)
+                EditableTextView(
+                    text: $draft,
+                    isMonospaced: isCodeLike,
+                    fontSize: QuickLookTextStyle.fontSize(isCode: isCodeLike),
+                    lineSpacing: QuickLookTextStyle.lineSpacing(isCode: isCodeLike),
+                    paragraphSpacing: QuickLookTextStyle.paragraphSpacing(isCode: isCodeLike),
+                    contentInsets: QuickLookTextStyle.insets
+                )
             } else {
                 SelectableTextView(
                     text: item.textContent ?? "...",
-                    isMonospaced: cachedIsCodeLike,
-                    fontSize: 14,
-                    lineSpacing: 5
+                    isMonospaced: isCodeLike,
+                    fontSize: QuickLookTextStyle.fontSize(isCode: isCodeLike),
+                    lineSpacing: QuickLookTextStyle.lineSpacing(isCode: isCodeLike),
+                    paragraphSpacing: QuickLookTextStyle.paragraphSpacing(isCode: isCodeLike),
+                    contentInsets: QuickLookTextStyle.insets
                 )
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(contentBackground)
         .task(id: isEditing) {
             if isEditing { draft = item.textContent ?? "" }
         }
     }
 
-    private var canSave: Bool {
-        draft != (item.textContent ?? "") && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    @ViewBuilder
-    private var editButtons: some View {
-        Button("Cancel") { appState.cancelEdit() }
-            .buttonStyle(.plain)
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 10)
-            .frame(height: 28)
-
-        Button {
-            appState.saveEdit(item, text: draft)
-        } label: {
-            Text("Save")
-                .font(.system(size: 12, weight: .semibold))
-                .padding(.horizontal, 14)
-                .frame(height: 28)
-                .background(Color.accentColor.opacity(canSave ? 0.9 : 0.25))
-                .foregroundStyle(.white.opacity(canSave ? 1 : 0.5))
-                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(!canSave)
-        .keyboardShortcut("s", modifiers: .command)
-        .help("Save (\u{2318}S)")
-    }
-
     private var imageContent: some View {
         Group {
-            if let cachedImage {
-                ZoomableImageView(image: cachedImage, controller: zoom)
+            if let image {
+                ZoomableImageView(image: image, controller: zoom)
             } else {
                 placeholder(systemImage: "photo", text: "Unable to load image")
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(contentBackground)
         .clipped()
     }
 
     private var urlContent: some View {
         let urlString = item.textContent ?? ""
-        let url = URL(string: urlString)
-        let domain = url?.host ?? urlString
+        let domain = URL(string: urlString)?.host ?? urlString
 
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 14) {
-                iconTile(systemImage: "globe", tint: .teal)
+        return HStack(alignment: .top, spacing: LinkMetrics.iconSpacing) {
+            iconTile(systemImage: "globe", tint: DesignTokens.typeTint(for: .url))
 
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(domain)
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(domain)
+                    .font(.system(size: LinkMetrics.titleFontSize, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
 
-                    Text(urlString)
-                        .font(.system(size: 13, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(4)
-                        .textSelection(.enabled)
-                }
+                Text(urlString)
+                    .font(.system(size: LinkMetrics.detailFontSize, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(LinkMetrics.detailMaxLines)
+                    .textSelection(.enabled)
             }
-
-            Spacer()
         }
-        .padding(22)
+        .padding(LinkMetrics.padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(contentBackground)
     }
 
     private var fileContent: some View {
@@ -378,79 +538,67 @@ struct ClipboardQuickLookView: View {
         }()
         let fileName = item.textContent?.components(separatedBy: "/").last ?? String(localized: "File")
 
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Color.orange.opacity(0.10))
-                        .frame(width: 64, height: 64)
-                    Image(nsImage: fileIcon)
-                        .resizable()
-                        .frame(width: 46, height: 46)
-                }
+        return HStack(alignment: .top, spacing: LinkMetrics.iconSpacing) {
+            Image(nsImage: fileIcon)
+                .resizable()
+                .frame(width: LinkMetrics.iconSize, height: LinkMetrics.iconSize)
 
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(fileName)
-                        .font(.system(size: 20, weight: .semibold))
-                        .lineLimit(2)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(fileName)
+                    .font(.system(size: LinkMetrics.titleFontSize, weight: .semibold))
+                    .lineLimit(2)
 
-                    Text(item.textContent ?? "")
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(3)
-                        .textSelection(.enabled)
-                }
+                Text(item.textContent ?? "")
+                    .font(.system(size: LinkMetrics.detailFontSize))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(LinkMetrics.detailMaxLines)
+                    .textSelection(.enabled)
             }
-
-            Spacer()
         }
-        .padding(22)
+        .padding(LinkMetrics.padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(contentBackground)
     }
 
     private var colorContent: some View {
         let color = Color(hex: item.textContent ?? "") ?? .gray
 
-        return VStack(spacing: 16) {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+        return VStack(spacing: 12) {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(color)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(borderColor, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(DesignTokens.Card.borderColor(for: colorScheme), lineWidth: 1)
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             Text(item.textContent ?? String(localized: "Color"))
-                .font(.system(size: 18, weight: .semibold, design: .monospaced))
+                .font(.system(size: 15, weight: .semibold, design: .monospaced))
                 .textSelection(.enabled)
         }
-        .padding(22)
+        .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(contentBackground)
     }
 
+    // MARK: - Footer
+
     private var footer: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 6) {
             if isEditing {
                 Text("Editing. \u{2318}S saves, Esc cancels. The change shows everywhere this clip is pinned.")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             } else {
-            Text(primaryMetadata)
-
-            Text("·")
-                .foregroundStyle(.quaternary)
-
-            Text(RelativeTimeFormatter.string(for: item.copiedAt))
-
-            Spacer()
-
-            Text(item.contentType.displayName)
+                Text(primaryMetadata)
+                Text("·")
+                    .foregroundStyle(.tertiary)
+                Text(RelativeTimeFormatter.string(for: item.copiedAt))
             }
+            Spacer(minLength: 0)
         }
-        .font(.system(size: 12, weight: .medium))
+        .font(.system(size: 11.5, weight: .medium))
         .foregroundStyle(.secondary)
         .padding(.horizontal, 16)
-        .frame(height: Self.footerHeight)
+        .frame(height: Metrics.footerHeight)
     }
 
     private func placeholder(systemImage: String, text: LocalizedStringKey) -> some View {
@@ -466,11 +614,11 @@ struct ClipboardQuickLookView: View {
 
     private func iconTile(systemImage: String, tint: Color) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(tint.opacity(0.12))
-                .frame(width: 64, height: 64)
+                .frame(width: LinkMetrics.iconSize, height: LinkMetrics.iconSize)
             Image(systemName: systemImage)
-                .font(.system(size: 28, weight: .medium))
+                .font(.system(size: 24, weight: .medium))
                 .foregroundStyle(tint)
         }
     }
@@ -478,10 +626,10 @@ struct ClipboardQuickLookView: View {
     private var primaryMetadata: String {
         switch item.contentType {
         case .plainText, .richText, .html, .unknown:
-            return String(localized: "\(cachedCharCount) chars")
+            return String(localized: "\(charCount) chars")
         case .image:
-            if let imageMetadata {
-                return "\(imageMetadata.width) x \(imageMetadata.height) · \(fileSizeText)"
+            if let imagePixels {
+                return "\(imagePixels.width) x \(imagePixels.height) · \(fileSizeText)"
             }
             return fileSizeText
         case .url:
@@ -500,35 +648,24 @@ struct ClipboardQuickLookView: View {
         }
         return "\(kb)KB"
     }
-
-    private var borderColor: Color {
-        colorScheme == .dark ? Color.white.opacity(0.11) : Color.white.opacity(0.10)
-    }
-
-    private var toolbarButtonBackground: Color {
-        colorScheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.08)
-    }
-
-    private var contentBackground: Color {
-        colorScheme == .dark ? Color.black.opacity(0.08) : Color.black.opacity(0.18)
-    }
-
-    private var bubbleTint: Color {
-        colorScheme == .dark ? Color.black.opacity(0.06) : Color.black.opacity(0.24)
-    }
-
-    private var bubblePointerFill: Color {
-        colorScheme == .dark ? Color(white: 0.16) : Color(white: 0.30)
-    }
 }
 
-private struct BubblePointer: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        path.closeSubpath()
-        return path
+/// Font and spacing of text in the preview. The text views and the size
+/// measurement read the same values, so the bubble fits the text it shows.
+enum QuickLookTextStyle {
+    static var insets: NSEdgeInsets { NSEdgeInsets(top: 14, left: 18, bottom: 14, right: 18) }
+
+    static func fontSize(isCode: Bool) -> CGFloat { isCode ? 13 : 15 }
+    static func lineSpacing(isCode: Bool) -> CGFloat { isCode ? 3 : 4 }
+    static func paragraphSpacing(isCode: Bool) -> CGFloat { isCode ? 0 : 3 }
+
+    static func attributes(isCode: Bool) -> [NSAttributedString.Key: Any] {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineSpacing = lineSpacing(isCode: isCode)
+        paragraph.paragraphSpacing = paragraphSpacing(isCode: isCode)
+        let font: NSFont = isCode
+            ? .monospacedSystemFont(ofSize: fontSize(isCode: true), weight: .regular)
+            : .systemFont(ofSize: fontSize(isCode: false))
+        return [.font: font, .paragraphStyle: paragraph]
     }
 }

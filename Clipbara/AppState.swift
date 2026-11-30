@@ -42,6 +42,9 @@ final class AppState {
     /// The card under the pointer. Space previews it instead of the selected
     /// card (#26).
     var hoveredClipID: UUID?
+    /// Frame of the selected card in the panel's SwiftUI space, so the Quick
+    /// Look bubble can point at it. Only Quick Look reads it.
+    var selectedCardFrame: CGRect?
     /// True while ⌘ alone is held with the panel open: tabs show the number
     /// that ⌘-number jumps to (#53).
     var showsTabShortcutHints = false

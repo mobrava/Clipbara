@@ -48,6 +48,7 @@ struct PinboardGridView: View {
                                             cardWidth: cardSize.width,
                                             cardHeight: cardSize.height
                                         )
+                                        .reportsSelectedCardFrame(appState.searchState.selectedIndex == index)
                                         .id(entry.id)
                                     }
                                 }

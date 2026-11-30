@@ -864,6 +864,8 @@ final class PanelController {
             rootView: ClipboardQuickLookView(
                 item: item,
                 zoom: zoom,
+                overlaySize: screenFrame.size,
+                anchor: quickLookAnchor(overlayFrame: screenFrame),
                 onClose: { [weak self] in
                     self?.hideQuickLook()
                 },
@@ -876,6 +878,26 @@ final class PanelController {
 
         panel.orderFrontRegardless()
         panel.makeKey()
+    }
+
+    /// Lets the preview place card frames reported in the panel's SwiftUI
+    /// space (top-left origin of the hosting view) in its own overlay, which
+    /// covers `overlayFrame`.
+    private func quickLookAnchor(overlayFrame: NSRect) -> QuickLookAnchor {
+        // Without a card frame the pointer sits just above the shelf.
+        let shelfTop = panel.map { overlayFrame.maxY - $0.frame.maxY }
+            ?? overlayFrame.height - PanelCardSize.currentHeight
+        let fallbackTipY = shelfTop - 4
+
+        guard let host = contentHost, let window = host.window else {
+            return QuickLookAnchor(fallbackTipY: fallbackTipY)
+        }
+        let hostOnScreen = window.convertToScreen(host.convert(host.bounds, to: nil))
+        return QuickLookAnchor(
+            offset: CGSize(width: hostOnScreen.minX - overlayFrame.minX,
+                           height: overlayFrame.maxY - hostOnScreen.maxY),
+            fallbackTipY: fallbackTipY
+        )
     }
 
     private func updateQuickLook(for item: ClipboardItem) {
