@@ -68,6 +68,15 @@ struct ContentTypeClassifier: Sendable {
             }
         }
 
+        // An address is a link even when it comes without a URL type and
+        // with an HTML or RTF copy of itself, as some apps copy it. Only the
+        // bare address is kept: the formatted copy shows the same text, and
+        // pasting the link puts that text back.
+        if let link = Self.linkText(pasteboard.string(forType: .string)),
+           let data = link.data(using: .utf8) {
+            return ClassifiedContent(contentType: .url, rawData: data, textContent: link)
+        }
+
         // HTML
         if types.contains(.html),
            let html = pasteboard.string(forType: .html) {
@@ -84,18 +93,29 @@ struct ContentTypeClassifier: Sendable {
             return ClassifiedContent(contentType: .richText, rawData: data, textContent: plainText)
         }
 
-        // Plain Text (also handles URLs pasted as text)
+        // Plain Text
         if let text = pasteboard.string(forType: .string), !text.isEmpty {
             if let data = text.data(using: .utf8) {
-                // Check if text is actually a URL
-                if let url = URL(string: text), url.scheme != nil, url.host != nil {
-                    return ClassifiedContent(contentType: .url, rawData: data, textContent: text)
-                }
                 return ClassifiedContent(contentType: .plainText, rawData: data, textContent: text)
             }
         }
 
         return nil
+    }
+
+    /// The text as a link address if it is exactly one URL with a host.
+    /// Surrounding whitespace is dropped (`URL(string:)` would keep a
+    /// trailing newline as `%0A`), and text with whitespace inside, like a
+    /// sentence that starts with a URL, is not a link.
+    static func linkText(_ text: String?) -> String? {
+        guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmed.isEmpty,
+              !trimmed.contains(where: \.isWhitespace),
+              let url = URL(string: trimmed),
+              url.scheme != nil,
+              url.host != nil
+        else { return nil }
+        return trimmed
     }
 }
 
