@@ -1,6 +1,6 @@
 cask "clipbara" do
-  version "1.5.5"
-  sha256 "b36ff9b203f2c008fc368f7151fdc746150dcb1ebc5d36509f707dc8c7cff93d"
+  version "1.5.6"
+  sha256 "5cc713faecb302c0939cf33c9c19554c23bc1120efde079a1486ca43c93bab6d"
 
   url "https://github.com/mobrava/Clipbara/releases/download/v#{version}/Clipbara-v#{version}.dmg"
   name "Clipbara"
