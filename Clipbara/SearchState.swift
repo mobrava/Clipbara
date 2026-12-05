@@ -83,32 +83,6 @@ final class SearchState {
         selectedIndex = nil
     }
 
-    func filteredItems(from items: [ClipboardItem]) -> [ClipboardItem] {
-        let startDate = dateFilter.startDate
-        let contentTypes = selectedContentTypes
-        let query = debouncedSearchText
-
-        guard startDate != nil || !contentTypes.isEmpty || !query.isEmpty else {
-            return items
-        }
-
-        return items.filter { item in
-            if let startDate, item.copiedAt < startDate {
-                return false
-            }
-
-            if !contentTypes.isEmpty, !contentTypes.contains(item.contentType) {
-                return false
-            }
-
-            if !query.isEmpty {
-                return item.matchesSearchQuery(query)
-            }
-
-            return true
-        }
-    }
-
     func moveSelection(by offset: Int, maxIndex: Int) {
         guard maxIndex >= 0 else { selectedIndex = nil; return }
         if let current = selectedIndex {
@@ -129,15 +103,5 @@ final class SearchState {
         } else {
             selectedIndex = 0
         }
-    }
-}
-
-private extension ClipboardItem {
-    func matchesSearchQuery(_ query: String) -> Bool {
-        // Source app names are left out: the card doesn't show the app name,
-        // so a clip matching only through it (a clip from "Aside" for "a")
-        // looked like a wrong result.
-        textContent?.localizedCaseInsensitiveContains(query) == true ||
-        userTitle?.localizedCaseInsensitiveContains(query) == true
     }
 }
