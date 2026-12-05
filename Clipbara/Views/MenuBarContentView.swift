@@ -11,8 +11,15 @@ struct MenuBarContentView: View {
     @Environment(\.openSettings) private var openSettings
     @Environment(AppState.self) private var appState
     @EnvironmentObject private var updaterViewModel: CheckForUpdatesViewModel
-    @Query(sort: \ClipboardItem.copiedAt, order: .reverse)
+    @Query(MenuBarContentView.recentDescriptor)
     private var recentItems: [ClipboardItem]
+
+    /// The menu shows five clips, so only five are fetched.
+    private static var recentDescriptor: FetchDescriptor<ClipboardItem> {
+        var descriptor = FetchDescriptor<ClipboardItem>(sortBy: [SortDescriptor(\.copiedAt, order: .reverse)])
+        descriptor.fetchLimit = 5
+        return descriptor
+    }
 
     private var topItems: [ClipboardItem] {
         Array(recentItems.prefix(5))
