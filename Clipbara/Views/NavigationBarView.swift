@@ -14,8 +14,6 @@ struct NavigationBarView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Pinboard.displayOrder) private var pinboards: [Pinboard]
-    @Query(sort: \ClipboardItem.copiedAt, order: .reverse) private var historyItems: [ClipboardItem]
-    @Query private var pinboardEntries: [PinboardEntry]
 
     @State private var isAddingPinboard = false
     @State private var newPinboardName = ""
@@ -28,6 +26,7 @@ struct NavigationBarView: View {
     @State private var tabDropIndicator: TabDropIndicator?
     @State private var renameText = ""
     @State private var isShowingClearAlert = false
+    @State private var clearableHistoryCount = 0
     @FocusState private var isSearchFocused: Bool
 
     var body: some View {
@@ -37,6 +36,20 @@ struct NavigationBarView: View {
             appState.orderedPinboardIDs = pinboards.map(\.id)
             let openSettings = openSettings
             appState.openSettingsAction = { openSettings() }
+            countClearableHistory()
+        }
+        .onChange(of: appState.panelPresentationID) { _, _ in
+            countClearableHistory()
+        }
+        .onChange(of: appState.selectedTab) { _, tab in
+            if tab == .history {
+                countClearableHistory()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave).receive(on: DispatchQueue.main)) { _ in
+            if appState.panelController.isVisible {
+                countClearableHistory()
+            }
         }
         .onChange(of: pinboards.map(\.id)) { _, ids in
             appState.orderedPinboardIDs = ids
@@ -49,6 +62,7 @@ struct NavigationBarView: View {
         .onChange(of: appState.clearHistoryRequested) { _, newValue in
             if newValue {
                 appState.clearHistoryRequested = false
+                countClearableHistory()
                 isShowingClearAlert = clearableHistoryCount > 0
             }
         }
@@ -217,7 +231,8 @@ struct NavigationBarView: View {
                     iconSize: 13,
                     colorScheme: colorScheme
                 ) {
-                    isShowingClearAlert = true
+                    countClearableHistory()
+                    isShowingClearAlert = clearableHistoryCount > 0
                 }
                 .disabled(clearableHistoryCount == 0)
                 .opacity(clearableHistoryCount == 0 ? 0.45 : 1)
@@ -306,17 +321,15 @@ struct NavigationBarView: View {
         )
     }
 
-    private var pinnedItemIDs: Set<UUID> {
-        Set(pinboardEntries.compactMap { $0.clipboardItem?.id })
-    }
-
-    private var clearableHistoryItems: [ClipboardItem] {
-        let pinned = pinnedItemIDs
-        return historyItems.filter { !pinned.contains($0.id) }
-    }
-
-    private var clearableHistoryCount: Int {
-        clearableHistoryItems.count
+    /// Clear History removes every clip that is on no pinboard. The store
+    /// counts them when the panel opens or shows History, after each save
+    /// while it is open, and before the alert, instead of the bar holding
+    /// every clip in memory.
+    private func countClearableHistory() {
+        let total = (try? modelContext.fetchCount(FetchDescriptor<ClipboardItem>())) ?? 0
+        let entries = (try? modelContext.fetch(FetchDescriptor<PinboardEntry>())) ?? []
+        let pinned = Set(entries.compactMap { $0.clipboardItem?.id })
+        clearableHistoryCount = max(total - pinned.count, 0)
     }
 
     /// A tab dragged leftward lands before the tab under the pointer, one
@@ -360,7 +373,7 @@ struct NavigationBarView: View {
     }
 
     private func clearHistory() {
-        for item in clearableHistoryItems {
+        for item in HistoryRetention.clearableItems(in: modelContext) {
             modelContext.delete(item)
         }
         try? modelContext.save()
@@ -404,8 +417,10 @@ struct NavigationBarView: View {
     }
 
     private func addClip(itemId: UUID, toPinboard pinboardId: UUID) -> DroppedClipResult {
+        var descriptor = FetchDescriptor<ClipboardItem>(predicate: #Predicate { $0.id == itemId })
+        descriptor.fetchLimit = 1
         guard
-            let item = historyItems.first(where: { $0.id == itemId }),
+            let item = try? modelContext.fetch(descriptor).first,
             let pinboard = pinboards.first(where: { $0.id == pinboardId })
         else {
             return .missing
