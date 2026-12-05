@@ -121,6 +121,9 @@ final class ClipboardMonitor {
 
         modelContext?.insert(item)
         try? modelContext?.save()
+        if content.contentType == .image {
+            ImageByteCounts.shared.record(content.rawData.count, for: item.id)
+        }
         cleanupOldItems()
         if let modelContext {
             HistoryRetention.deleteExpired(in: modelContext)

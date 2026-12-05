@@ -278,8 +278,11 @@ struct ClipboardCardView: View {
         case .fileURL:
             return String(localized: "File")
         case .image:
-            let kb = item.rawData.count / 1024
-            return "\(kb) KB"
+            // Shows the type until the size has been read in the background.
+            guard let bytes = ImageByteCounts.shared.byteCount(of: item) else {
+                return String(localized: "Image")
+            }
+            return "\(bytes / 1024) KB"
         case .color:
             return item.textContent ?? ""
         }
