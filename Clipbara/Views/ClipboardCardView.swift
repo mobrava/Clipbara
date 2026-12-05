@@ -331,7 +331,7 @@ struct ClipboardCardView: View {
         case .plainText, .richText, .html:
             TextCardContent(item: item, searchText: searchText)
         case .image:
-            ImageCardContent(item: item)
+            ImageCardContent(item: item, cardWidth: cardWidth)
         case .url:
             LinkCardContent(item: item, searchText: searchText)
         case .fileURL:

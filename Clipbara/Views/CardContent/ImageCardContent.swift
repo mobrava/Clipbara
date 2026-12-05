@@ -3,7 +3,14 @@ import AppKit
 
 struct ImageCardContent: View {
     let item: ClipboardItem
+    /// The picture is never drawn wider or taller than the card.
+    let cardWidth: CGFloat
+    @Environment(\.displayScale) private var displayScale
     @State private var cachedImage: NSImage?
+
+    private var maxPixelSize: Int {
+        Int((cardWidth * displayScale).rounded(.up))
+    }
 
     var body: some View {
         Group {
@@ -21,8 +28,8 @@ struct ImageCardContent: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .task(id: item.id) {
-            cachedImage = ThumbnailImageCache.image(for: item)
+        .task(id: "\(item.id.uuidString)-\(maxPixelSize)") {
+            cachedImage = ThumbnailImageCache.image(for: item, maxPixelSize: maxPixelSize)
         }
     }
 }
