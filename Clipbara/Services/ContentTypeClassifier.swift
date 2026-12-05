@@ -40,11 +40,15 @@ struct ContentTypeClassifier: Sendable {
             }
         }
 
-        // Image
-        if let imageType = types.first(where: {
+        // Image. A TIFF on the pasteboard is usually uncompressed, about 30 MB
+        // for a full-screen picture on a Retina display, so when the app also
+        // offers the picture as PNG, which is lossless too, the PNG is kept.
+        let imageTypes = types.filter {
             [.tiff, .png].contains($0) ||
             $0.rawValue == "public.jpeg"
-        }) {
+        }
+        let preferredImageType = imageTypes.first == .tiff && imageTypes.contains(.png) ? .png : imageTypes.first
+        if let imageType = preferredImageType {
             if let data = pasteboard.data(forType: imageType) {
                 return ClassifiedContent(contentType: .image, rawData: data, textContent: nil)
             }
