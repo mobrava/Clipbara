@@ -16,7 +16,6 @@ final class ClipboardMonitor {
     /// Called with every copy Clipbara records, including one that matched a
     /// clip copied moments earlier. The Clip Queue collects from here.
     @ObservationIgnored var onCapture: ((ClipboardItem) -> Void)?
-    var latestItems: [ClipboardItem] = []
     var historyLimit: Int {
         get { UserDefaults.standard.object(forKey: "historyLimit") as? Int ?? 500 }
         set { UserDefaults.standard.set(newValue, forKey: "historyLimit") }
@@ -44,16 +43,6 @@ final class ClipboardMonitor {
 
     func toggle() {
         if isMonitoring { stop() } else if let ctx = modelContext { start(modelContext: ctx) }
-    }
-
-    func refreshLatestItems() {
-        guard let modelContext else { return }
-        let descriptor = FetchDescriptor<ClipboardItem>(
-            sortBy: [SortDescriptor(\.copiedAt, order: .reverse)]
-        )
-        var limited = descriptor
-        limited.fetchLimit = 5
-        latestItems = (try? modelContext.fetch(limited)) ?? []
     }
 
     private func poll() {
@@ -108,7 +97,6 @@ final class ClipboardMonitor {
         if let modelContext {
             HistoryRetention.deleteExpired(in: modelContext)
         }
-        refreshLatestItems()
         onCapture?(item)
     }
 
