@@ -13,6 +13,7 @@ final class ClipboardMonitor {
     private var modelContext: ModelContext?
     private var excludedBundleIds: Set<String> = []
     private var shouldSkipNextChange: Bool = false
+    private var isPreparingImage = false
 
     var isMonitoring: Bool = false
     /// Called with every copy Clipbara records, including one that matched a
@@ -48,6 +49,10 @@ final class ClipboardMonitor {
     }
 
     private func poll() {
+        // An image copy is still being prepared off the main thread. Later
+        // changes wait for the next poll, so clips are stored in copy order.
+        guard !isPreparingImage else { return }
+
         let pasteboard = NSPasteboard.general
         let currentCount = pasteboard.changeCount
 
@@ -68,30 +73,51 @@ final class ClipboardMonitor {
 
         guard let content = classifier.classify(pasteboard) else { return }
 
-        let hash = SHA256.hash(data: content.rawData)
-            .compactMap { String(format: "%02x", $0) }
-            .joined()
+        let sourceApp = NSWorkspace.shared.frontmostApplication
+        let sourceAppName = sourceApp?.localizedName
+        let sourceAppBundleId = sourceApp?.bundleIdentifier
 
+        guard content.contentType == .image else {
+            store(content, hash: Self.hash(of: content.rawData), thumbnail: nil,
+                  sourceAppName: sourceAppName, sourceAppBundleId: sourceAppBundleId)
+            return
+        }
+
+        // Hashing a large image and scaling it down blocked the main thread for
+        // tens of milliseconds.
+        isPreparingImage = true
+        Task {
+            let prepared = await Task.detached(priority: .userInitiated) {
+                (hash: Self.hash(of: content.rawData), thumbnail: Self.generateThumbnail(from: content.rawData))
+            }.value
+            isPreparingImage = false
+            store(content, hash: prepared.hash, thumbnail: prepared.thumbnail,
+                  sourceAppName: sourceAppName, sourceAppBundleId: sourceAppBundleId)
+        }
+    }
+
+    private func store(
+        _ content: ContentTypeClassifier.ClassifiedContent,
+        hash: String,
+        thumbnail: Data?,
+        sourceAppName: String?,
+        sourceAppBundleId: String?
+    ) {
         // Duplicate check within last 10 seconds
         if let recent = recentDuplicate(hash: hash) {
             onCapture?(recent)
             return
         }
 
-        let sourceApp = NSWorkspace.shared.frontmostApplication
         let item = ClipboardItem(
             contentType: content.contentType,
             rawData: content.rawData,
             textContent: content.textContent,
-            sourceAppName: sourceApp?.localizedName,
-            sourceAppBundleId: sourceApp?.bundleIdentifier,
+            thumbnailData: thumbnail,
+            sourceAppName: sourceAppName,
+            sourceAppBundleId: sourceAppBundleId,
             contentHash: hash
         )
-
-        // Generate thumbnail for images
-        if content.contentType == .image {
-            item.thumbnailData = generateThumbnail(from: content.rawData)
-        }
 
         modelContext?.insert(item)
         try? modelContext?.save()
@@ -100,6 +126,12 @@ final class ClipboardMonitor {
             HistoryRetention.deleteExpired(in: modelContext)
         }
         onCapture?(item)
+    }
+
+    private nonisolated static func hash(of data: Data) -> String {
+        SHA256.hash(data: data)
+            .compactMap { String(format: "%02x", $0) }
+            .joined()
     }
 
     /// 히스토리 제한 초과 시 오래된 아이템 삭제 (isPinned 아이템 보존)
@@ -152,7 +184,7 @@ final class ClipboardMonitor {
     /// Scales the image while decoding it, so the full-size bitmap is never
     /// built. The old code drew the image at 320 points on its long side,
     /// 640 pixels on a Retina display; new thumbnails keep that size.
-    private func generateThumbnail(from data: Data) -> Data? {
+    private nonisolated static func generateThumbnail(from data: Data) -> Data? {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
