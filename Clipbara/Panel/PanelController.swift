@@ -32,6 +32,7 @@ final class PanelController {
     private var wheelTranslator = WheelScrollTranslation.Translator()
     private var keyMonitor: Any?
     private var flagsMonitor: Any?
+    private var spaceObserver: NSObjectProtocol?
     private var tabHintTask: Task<Void, Never>?
     /// Where the pointer was when the keyboard last took over: the panel
     /// opening, a tab switch, an arrow key. A card under a pointer that
@@ -186,6 +187,7 @@ final class PanelController {
         installMouseMonitor()
         installScrollMonitor()
         installKeyMonitor()
+        installSpaceObserver()
     }
 
     private func slideContentIn() {
@@ -273,6 +275,7 @@ final class PanelController {
         removeMouseMonitor()
         removeScrollMonitor()
         removeKeyMonitor()
+        removeSpaceObserver()
 
         let finish: @MainActor () -> Void = { [weak self] in
             panel.orderOut(nil)
@@ -365,6 +368,51 @@ final class PanelController {
         if let monitor = clickMonitor {
             NSEvent.removeMonitor(monitor)
             clickMonitor = nil
+        }
+    }
+
+    // MARK: - Space Observer (bring the panel along to another desktop)
+
+    /// The panel moves to the active Space only when it is shown. Left open
+    /// through a switch to another desktop, it would stay behind, and the next
+    /// hotkey press would close it out of sight instead of opening it (#105).
+    private func installSpaceObserver() {
+        guard spaceObserver == nil else { return }
+        spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { [weak self] in
+                self?.followToActiveSpaceIfLeftBehind()
+            }
+        }
+    }
+
+    private func removeSpaceObserver() {
+        if let observer = spaceObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(observer)
+            spaceObserver = nil
+        }
+    }
+
+    /// Brings an open panel to the desktop the user switched to, where it
+    /// stayed in view before. Closing it instead broke a hotkey press made
+    /// during the switch: that press opens the panel on the desktop being
+    /// left, so the panel closed as soon as the switch finished. A panel on
+    /// another display's current desktop is still on an active Space and
+    /// stays where it is.
+    private func followToActiveSpaceIfLeftBehind() {
+        guard isVisible, !isHiding, let panel, !panel.isOnActiveSpace else { return }
+        // Ordered out and back in, which moves a `.moveToActiveSpace` window
+        // onto the active Space.
+        panel.orderOut(nil)
+        panel.orderFrontRegardless()
+        if let quickLookPanel {
+            quickLookPanel.orderFrontRegardless()
+            quickLookPanel.makeKey()
+        } else {
+            panel.makeKey()
         }
     }
 

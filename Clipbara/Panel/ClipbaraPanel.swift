@@ -12,7 +12,13 @@ final class ClipbaraPanel: NSPanel {
         )
 
         level = .floating
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        // Moved onto the active Space each time it is shown. `.canJoinAllSpaces`
+        // put the panel on every Space up front, but after a full screen app
+        // closed, WindowServer left the panel on a single desktop, and the
+        // hotkey opened it there, out of sight (#105). An open panel no longer
+        // follows a Space switch by itself, so `PanelController` brings it
+        // along when the user moves to another desktop.
+        collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .stationary]
         isOpaque = false
         backgroundColor = .clear
         titleVisibility = .hidden
