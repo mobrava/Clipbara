@@ -5,8 +5,6 @@ import SwiftData
 struct HistoryPanelView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.colorScheme) private var colorScheme
-    @Query(sort: \ClipboardItem.copiedAt, order: .reverse)
-    private var items: [ClipboardItem]
     @AppStorage(PanelCardSize.defaultsKey) private var panelHeight = PanelCardSize.defaultHeight
     @AppStorage(PanelWidth.defaultsKey) private var fillsScreen = false
     @State private var showsIPhoneNotice = IPhoneAppNotice.shouldShow(syncEnabled: Self.syncEnabled)
