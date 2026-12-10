@@ -1,6 +1,8 @@
 import AppKit
 import SwiftData
 import CryptoKit
+import ImageIO
+import UniformTypeIdentifiers
 
 @MainActor
 @Observable
@@ -11,12 +13,12 @@ final class ClipboardMonitor {
     private var modelContext: ModelContext?
     private var excludedBundleIds: Set<String> = []
     private var shouldSkipNextChange: Bool = false
+    private var isPreparingImage = false
 
     var isMonitoring: Bool = false
     /// Called with every copy Clipbara records, including one that matched a
     /// clip copied moments earlier. The Clip Queue collects from here.
     @ObservationIgnored var onCapture: ((ClipboardItem) -> Void)?
-    var latestItems: [ClipboardItem] = []
     var historyLimit: Int {
         get { UserDefaults.standard.object(forKey: "historyLimit") as? Int ?? 500 }
         set { UserDefaults.standard.set(newValue, forKey: "historyLimit") }
@@ -46,17 +48,11 @@ final class ClipboardMonitor {
         if isMonitoring { stop() } else if let ctx = modelContext { start(modelContext: ctx) }
     }
 
-    func refreshLatestItems() {
-        guard let modelContext else { return }
-        let descriptor = FetchDescriptor<ClipboardItem>(
-            sortBy: [SortDescriptor(\.copiedAt, order: .reverse)]
-        )
-        var limited = descriptor
-        limited.fetchLimit = 5
-        latestItems = (try? modelContext.fetch(limited)) ?? []
-    }
-
     private func poll() {
+        // An image copy is still being prepared off the main thread. Later
+        // changes wait for the next poll, so clips are stored in copy order.
+        guard !isPreparingImage else { return }
+
         let pasteboard = NSPasteboard.general
         let currentCount = pasteboard.changeCount
 
@@ -77,39 +73,68 @@ final class ClipboardMonitor {
 
         guard let content = classifier.classify(pasteboard) else { return }
 
-        let hash = SHA256.hash(data: content.rawData)
-            .compactMap { String(format: "%02x", $0) }
-            .joined()
+        let sourceApp = NSWorkspace.shared.frontmostApplication
+        let sourceAppName = sourceApp?.localizedName
+        let sourceAppBundleId = sourceApp?.bundleIdentifier
 
+        guard content.contentType == .image else {
+            store(content, hash: Self.hash(of: content.rawData), thumbnail: nil,
+                  sourceAppName: sourceAppName, sourceAppBundleId: sourceAppBundleId)
+            return
+        }
+
+        // Hashing a large image and scaling it down blocked the main thread for
+        // tens of milliseconds.
+        isPreparingImage = true
+        Task {
+            let prepared = await Task.detached(priority: .userInitiated) {
+                (hash: Self.hash(of: content.rawData), thumbnail: Self.generateThumbnail(from: content.rawData))
+            }.value
+            isPreparingImage = false
+            store(content, hash: prepared.hash, thumbnail: prepared.thumbnail,
+                  sourceAppName: sourceAppName, sourceAppBundleId: sourceAppBundleId)
+        }
+    }
+
+    private func store(
+        _ content: ContentTypeClassifier.ClassifiedContent,
+        hash: String,
+        thumbnail: Data?,
+        sourceAppName: String?,
+        sourceAppBundleId: String?
+    ) {
         // Duplicate check within last 10 seconds
         if let recent = recentDuplicate(hash: hash) {
             onCapture?(recent)
             return
         }
 
-        let sourceApp = NSWorkspace.shared.frontmostApplication
         let item = ClipboardItem(
             contentType: content.contentType,
             rawData: content.rawData,
             textContent: content.textContent,
-            sourceAppName: sourceApp?.localizedName,
-            sourceAppBundleId: sourceApp?.bundleIdentifier,
+            thumbnailData: thumbnail,
+            sourceAppName: sourceAppName,
+            sourceAppBundleId: sourceAppBundleId,
             contentHash: hash
         )
 
-        // Generate thumbnail for images
-        if content.contentType == .image {
-            item.thumbnailData = generateThumbnail(from: content.rawData)
-        }
-
         modelContext?.insert(item)
         try? modelContext?.save()
+        if content.contentType == .image {
+            ImageByteCounts.shared.record(content.rawData.count, for: item.id)
+        }
         cleanupOldItems()
         if let modelContext {
             HistoryRetention.deleteExpired(in: modelContext)
         }
-        refreshLatestItems()
         onCapture?(item)
+    }
+
+    private nonisolated static func hash(of data: Data) -> String {
+        SHA256.hash(data: data)
+            .compactMap { String(format: "%02x", $0) }
+            .joined()
     }
 
     /// 히스토리 제한 초과 시 오래된 아이템 삭제 (isPinned 아이템 보존)
@@ -159,24 +184,25 @@ final class ClipboardMonitor {
         return try? modelContext.fetch(descriptor).first
     }
 
-    private func generateThumbnail(from data: Data) -> Data? {
-        guard let image = NSImage(data: data) else { return nil }
-        let maxSize: CGFloat = 320
-        let size = image.size
-        let scale = min(maxSize / size.width, maxSize / size.height, 1.0)
-        let newSize = NSSize(width: size.width * scale, height: size.height * scale)
-
-        let thumbnail = NSImage(size: newSize)
-        thumbnail.lockFocus()
-        image.draw(in: NSRect(origin: .zero, size: newSize))
-        thumbnail.unlockFocus()
-
-        guard let tiffData = thumbnail.tiffRepresentation,
-              let bitmap = NSBitmapImageRep(data: tiffData),
-              let pngData = bitmap.representation(using: .png, properties: [:]) else {
+    /// Scales the image while decoding it, so the full-size bitmap is never
+    /// built. The old code drew the image at 320 points on its long side,
+    /// 640 pixels on a Retina display; new thumbnails keep that size.
+    private nonisolated static func generateThumbnail(from data: Data) -> Data? {
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 640,
+        ]
+        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
             return nil
         }
-        return pngData
+        let output = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(output, UTType.png.identifier as CFString, 1, nil) else {
+            return nil
+        }
+        CGImageDestinationAddImage(destination, thumbnail, nil)
+        return CGImageDestinationFinalize(destination) ? output as Data : nil
     }
 
     func skipNextChange() {

@@ -5,7 +5,6 @@ import UniformTypeIdentifiers
 
 struct GeneralSettingsTab: View {
     @Environment(\.modelContext) private var modelContext
-    @Environment(AppState.self) private var appState
     @AppStorage("historyLimit") private var historyLimit: Int = 500
     @AppStorage(HistoryRetention.defaultsKey) private var retentionDays: Int = HistoryRetention.forever.rawValue
     @State private var launchAtLogin: Bool = SMAppService.mainApp.status == .enabled
@@ -166,7 +165,6 @@ struct GeneralSettingsTab: View {
     private func applyRetention(_ retention: HistoryRetention) {
         retentionDays = retention.rawValue
         HistoryRetention.deleteExpired(for: retention, in: modelContext)
-        appState.clipboardMonitor.refreshLatestItems()
         pendingRetention = nil
     }
 
@@ -180,7 +178,6 @@ struct GeneralSettingsTab: View {
             modelContext.delete(item)
         }
         try? modelContext.save()
-        appState.clipboardMonitor.refreshLatestItems()
     }
 
     // MARK: - Backup
