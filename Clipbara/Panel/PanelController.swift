@@ -21,6 +21,8 @@ final class PanelController {
     /// ends, so a hotkey press in that window used to be read as a second close
     /// and did nothing; it now reopens the panel once the slide ends.
     private(set) var isHiding = false
+    /// Counts hides so the fallback in `hidePanel` can't finish a later one.
+    private var hideGeneration = 0
     private var reopenAfterHiding: (@MainActor () -> Void)?
     private var hideCompletions: [@MainActor @Sendable () -> Void] = []
     /// Menus open right now, such as the … menu and card and tab context menus.
@@ -94,7 +96,21 @@ final class PanelController {
                 reopenAfterHiding = nil
             }
         } else if isVisible {
-            hidePanel()
+            if let panel, !panel.isVisible {
+                // Marked open, but the window is not on screen. Closing would only
+                // clear that state, so the press seemed to do nothing (#27): clear it
+                // and open the panel in the same press.
+                reopenAfterHiding = { [weak self] in
+                    self?.showPanel(modelContainer: modelContainer, appState: appState)
+                }
+                hidePanel()
+            } else if let panel, !panel.isOnActiveSpace {
+                // Open on a desktop the user is not looking at. Closing it there
+                // would look like nothing happened, so bring it here instead.
+                followToActiveSpaceIfLeftBehind()
+            } else {
+                hidePanel()
+            }
         } else {
             showPanel(modelContainer: modelContainer, appState: appState)
         }
@@ -277,13 +293,17 @@ final class PanelController {
         removeKeyMonitor()
         removeSpaceObserver()
 
+        hideGeneration &+= 1
+        let generation = hideGeneration
         let finish: @MainActor () -> Void = { [weak self] in
+            // Runs once per hide: from the slide's completion or the fallback below.
+            guard let self, self.isHiding, self.hideGeneration == generation else { return }
             panel.orderOut(nil)
             panel.hasShadow = true
-            self?.contentHost?.frame.origin.y = 0
-            self?.presentedScreen = nil
-            self?.isVisible = false
-            self?.finishHiding()
+            self.contentHost?.frame.origin.y = 0
+            self.presentedScreen = nil
+            self.isVisible = false
+            self.finishHiding()
         }
 
         guard Self.animatesPanel else {
@@ -302,6 +322,14 @@ final class PanelController {
                 finish()
             }
         })
+
+        // The slide ends in 0.2 s. Had its completion never arrived, `isHiding`
+        // would stay true and every later press, from the shortcut or Open History,
+        // would only queue a reopen until Clipbara restarted (#27).
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1))
+            finish()
+        }
     }
 
     private func finishHiding() {
