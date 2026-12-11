@@ -5397,6 +5397,34 @@
         }
       }
     },
+    "Preview with macOS Quick Look" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previsualizar con Vista rápida de macOS"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 훑어보기로 미리보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 macOS 快速查看预览"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 macOS「快速查看」預覽"
+          }
+        }
+      }
+    },
     "Privacy" : {
       "localizations" : {
         "es" : {
@@ -7372,6 +7400,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法載入影像"
+          }
+        }
+      }
+    },
+    "Unable to preview this clip." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede previsualizar este clip."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 클립을 미리 볼 수 없습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法预览此剪贴内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法預覽此剪貼內容。"
           }
         }
       }
