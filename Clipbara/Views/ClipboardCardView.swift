@@ -78,6 +78,9 @@ struct ClipboardCardView: View {
         } else {
             Button("Paste") { onPaste(item) }
         }
+        Button("Preview with macOS Quick Look") {
+            appState.previewWithSystemQuickLook(item)
+        }
         let otherPinboards = pinboards.filter { $0.id != currentPinboardID }
         if showsManagementMenu || currentPinboardID != nil {
             Divider()

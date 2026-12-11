@@ -26,6 +26,7 @@ final class AppState {
     /// Published by NavigationBarView so shortcuts follow its exact display order.
     var orderedPinboardIDs: [UUID] = []
     var previewItem: ClipboardItem?
+    var systemQuickLookFile: SystemQuickLookFile?
     var panelToast: PanelToast?
     var panelPresentationID = 0
     var draggedClipboardItemID: UUID?
@@ -80,6 +81,7 @@ final class AppState {
         panelController.onPanelWillHide = { [weak self] in
             self?.searchState.reset()
             self?.previewItem = nil
+            self?.systemQuickLookFile = nil
             ReviewPrompter.panelWillHide { [weak self] in
                 self?.panelController.isVisible ?? false
             }
@@ -123,6 +125,14 @@ final class AppState {
 
     func selectForPreview(_ item: ClipboardItem?) {
         previewItem = item
+    }
+
+    func previewWithSystemQuickLook(_ item: ClipboardItem) {
+        do {
+            systemQuickLookFile = try SystemQuickLookFile(item: item)
+        } catch {
+            showToast(String(localized: "Unable to preview this clip."), systemImage: "exclamationmark.triangle")
+        }
     }
 
     func showToast(_ message: String, systemImage: String = "checkmark.circle.fill") {

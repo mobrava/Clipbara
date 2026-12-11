@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import QuickLook
 import SwiftData
 
 struct HistoryPanelView: View {
@@ -77,6 +78,7 @@ struct HistoryPanelView: View {
             }
             .onChange(of: appState.selectedTab) { _, _ in
                 appState.selectForPreview(nil)
+                appState.systemQuickLookFile = nil
             }
             .onChange(of: appState.panelPresentationID) { _, _ in
                 // Sync may have been turned on in Settings since the panel last opened.
@@ -89,6 +91,10 @@ struct HistoryPanelView: View {
                     .zIndex(10)
             }
         }
+        .quickLookPreview(Binding(
+            get: { appState.systemQuickLookFile?.url },
+            set: { if $0 == nil { appState.systemQuickLookFile = nil } }
+        ))
         .onChange(of: panelHeight) { _, _ in appState.panelController.resizeForLayoutSettings() }
         .onChange(of: fillsScreen) { _, _ in appState.panelController.resizeForLayoutSettings() }
         .animation(.easeOut(duration: 0.16), value: appState.panelToast)
