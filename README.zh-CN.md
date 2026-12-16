@@ -34,7 +34,7 @@
   <a href="https://clipbara.app/"><strong>官方网站</strong></a>
 </p>
 
-https://github.com/user-attachments/assets/60db2f4c-fbe4-41d0-9bda-416b791c5c46
+https://github.com/user-attachments/assets/4fddc689-6483-48e7-9406-3ee5f0c7dcbc
 
 ## 简介
 

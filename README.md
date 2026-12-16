@@ -31,7 +31,7 @@
   <a href="https://clipbara.app/"><strong>Official website</strong></a>
 </p>
 
-https://github.com/user-attachments/assets/60db2f4c-fbe4-41d0-9bda-416b791c5c46
+https://github.com/user-attachments/assets/4fddc689-6483-48e7-9406-3ee5f0c7dcbc
 
 Clipbara keeps a history of what you copy. Press `⌘ ⇧ V` and a panel slides up at the bottom of the screen without pulling focus from the app you are in. Click a clip once and it is back on your clipboard.
 
