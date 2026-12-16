@@ -48,9 +48,10 @@ Create the Pages project and associate the custom domain through Cloudflare befo
 - HTTPS certificate valid on `clipbara.app`.
 - English and Korean pages, privacy and safety routes, images and CSS return expected statuses.
 - Missing paths return 404, not the homepage.
-- No security-policy violations prevent menu, carousel or copy-command behavior.
+- No security-policy violations prevent menu, interactive sample clips, Clip Queue demo or copy-command behavior.
 - Canonical, hreflang, sitemap and social image use `clipbara.app`.
-- App Store and GitHub download links still resolve.
+- The free Mac buttons lead to the latest GitHub release, the Star link leads to the repository, and the App Store links preserve the website campaign.
+- Test search, switching boards, previous/next clip, preview and Escape, three simulated pastes and reset in both languages. Only the Homebrew copy button should touch the clipboard.
 - Legacy GitHub privacy URL still returns 200.
 - Site headers allow indexing on `clipbara.app`, but not on Pages provider/preview URLs.
 

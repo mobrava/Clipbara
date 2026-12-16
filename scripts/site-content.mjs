@@ -6,59 +6,71 @@ export const release = `${repo}/releases/latest`;
 const storeHref = store.replaceAll('&', '&amp;');
 const brew = '<code>brew install --cask mobrava/tap/clipbara</code>';
 
+// Mirror the sample content in the native panel renders. No clipboard access.
+const notarize = 'xcrun notarytool submit build/App.dmg --keychain-profile notary --wait';
+const greeting = ko => [
+ 'func greeting(for name: String) -> String {',
+ '    let hour = Calendar.current.component(.hour, from: .now)',
+ ko ? '    return hour < 12 ? "좋은 아침이에요, \\(name)님" : "안녕하세요, \\(name)님"'
+    : '    return hour < 12 ? "Good morning, \\(name)" : "Hello, \\(name)"',
+ '}'
+].join('\n');
+
 export const content = {
  en: {
   title: 'Clipbara | Clipboard Manager for Mac & iPhone',
   description: 'Find what you copied, keep your favorites in Pinboards, and paste clips in order. Free and open-source on Mac. Optional iPhone sync with the App Store edition.',
   features: 'Features', privacy: 'Privacy', download: 'Download', help: 'FAQ', updates: 'Updates', get: 'Download', skip: 'Skip to content', menu: 'Open navigation',
 
-  hero: 'Everything you copied,<br>one shortcut away',
-  sub: 'A clipboard manager for Mac.<br>Press <span class="nowrap"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd></span> and your history slides up from the bottom of the screen.',
-  cta: 'Download', secondary: 'View on GitHub',
-  note: 'Free and open source on Mac · macOS 14 or later · iPhone sync in the App Store edition',
-  deviceAlt: 'Clipbara on a Mac: the history panel at the bottom of the screen and a Quick Look preview above it',
-  phoneAlt: 'Clipbara on iPhone showing example clips',
-
-  featureHeading: 'History, search, Pinboards, Quick Look',
-  slides: [
-   ['Every copy is kept', 'Text, images, links, files, and colors go into the history. Click a card once and it is back on your clipboard.', 'panel-history', 'The Clipbara history panel with example image, code, link, and color clips'],
-   ['Just start typing', 'Open the panel and type. Search by content or title, then narrow it down by type or date.', 'panel-search-dark', 'A search for invoice in Clipbara, with the matching text highlighted'],
-   ['Pinboards for what you reuse', 'Group replies, snippets, and brand colors into tabs. Jump between them with <span class="nowrap"><kbd>⌘</kbd><kbd>1</kbd></span> to <span class="nowrap"><kbd>⌘</kbd><kbd>9</kbd></span>.', 'panel-pinboards', 'Clipbara Pinboard tabs with example snippets and colors'],
-   ['Press Space for a closer look', 'Check a clip before you paste it. Text clips can be edited in place with <span class="nowrap"><kbd>⌘</kbd><kbd>E</kbd>.</span>', 'quicklook-popover', 'An image clip opened in Clipbara Quick Look']
+  hero: 'Paste from <span>your <em>past.</em></span>',
+  sub: 'Press <span class="nowrap"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd></span> on your Mac to find text, photos and links you copied earlier.',
+  cta: 'Free Mac download', secondary: '<span><span class="long">Get on the</span> App Store</span>',
+  note: 'GitHub · macOS 14+', storeNote: 'Mac + iPhone · 7-day trial',
+  demo: {
+   title: 'Try Clipbara with sample clips', search: 'Find a clip', tabs: ['History', 'Pinboard'], hint: 'Preview a sample clip',
+   empty: 'No matching sample clips.', clear: 'Clear search', previous: 'Previous clip', next: 'Next clip', close: 'Close',
+   history: [
+    ['Photo of a pug in a blanket', 'pug', 'image'], ['Greeting code', greeting(false), 'code'],
+    ['Apple design guidelines link', 'https://developer.apple.com/design/human-interface-guidelines/color'],
+    ['Photo of a fjord', 'fjord', 'image'], ['Color', '#FF6A3D', 'color'],
+    ['Flight details', 'Flight UA 837  SFO to NRT\nFri, Oct 9 at 11:05 AM  Gate G92\nConfirmation K7Q2ZP\nSeat 34A (window)']
+   ],
+   pinned: [
+    ['Signature', 'Minji Park\nProduct Designer, Northwind\nminji@northwind.co  +1 (415) 555-0142'], ['Brand blue', '#3F63E2', 'color'],
+    ['Busy reply', 'Thanks for reaching out! I’m heads-down on a release this week and will get back to you by Friday.'],
+    ['Notarize', notarize, 'code'], ['Address', '548 Market St, Suite 300\nSan Francisco, CA 94104'], ['Accent', '#FF6A3D', 'color']
+   ]
+  },
+  featureHeading: 'How to reuse a clip',
+  tips: [
+   ['search', 'Find it with a word', 'Open the panel and start typing. Search by title or content, then narrow it down by type or date.'],
+   ['pin', 'Pin the usual replies', 'Keep signatures, replies and code snippets in Pinboards. Jump between tabs with <span class="nowrap"><kbd>⌘</kbd><kbd>1</kbd></span> to <span class="nowrap"><kbd>⌘</kbd><kbd>9</kbd></span>.'],
+   ['preview', 'Check before pasting', 'Press <kbd>Space</kbd> to preview or <span class="nowrap"><kbd>⌘</kbd><kbd>E</kbd></span> to edit text. Pick a clip, then press <span class="nowrap"><kbd>⌘</kbd><kbd>V</kbd></span> in the app you were using.']
   ],
-  carousel: 'Clipbara features', previous: 'Previous feature', next: 'Next feature', slide: 'Show feature',
-
-  queueHeading: 'Copy several,<br>paste them in order',
-  queueText: 'Copy the name, the email, and the phone number first. Each <span class="nowrap"><kbd>⌘</kbd><kbd>V</kbd></span> then pastes the next one, so you stop switching back and forth.',
-  queueNote: 'Clip Queue needs no extra permission.', queueLink: 'How to use it',
-  queueAlt: 'Clip Queue with three example items waiting to be pasted',
-
-  syncHeading: 'The same history<br>on your iPhone',
-  syncRows: [
-   ['Sync', 'Turn on iCloud Sync on both devices. Clips, titles, and Pinboards go both ways through your own iCloud.'],
-   ['Keyboard', 'Add the Clipbara keyboard, switch to it with the globe key, and tap a clip to insert it in any app.'],
-   ['Saving on iPhone', 'iOS does not let apps read the clipboard in the background. A clip is saved when you tap Paste in Clipbara or share to it from another app.']
-  ],
-  syncLink: 'Get it on the App Store', syncNote: 'App Store edition only · iOS 26 or later',
-  syncAlt: 'The Clipbara keyboard on iPhone, inserting a saved reply into a message',
-
-  privacyHeading: 'Your history stays on your devices',
+  queueLabel: 'Clip Queue', queueHeading: 'Copy three things.<br>Switch apps once.',
+  queueText: 'Choose Start Clip Queue in the menu bar. Copy a name, an email and a phone number. Switch to the form and press <span class="nowrap"><kbd>⌘</kbd><kbd>V</kbd></span> in each field to paste them in order.',
+  queueNote: 'Try three pastes.', queueTry: 'Paste', queueReset: 'Try again', queueDone: 'All three fields are filled.',
+  queueFields: [['Name', 'Minji Park'], ['Email', 'minji@northwind.co'], ['Phone', '+1 (415) 555-0142']],
+  syncLabel: 'Mac + iPhone', syncHeading: 'Copy on Mac.<br>Reply on iPhone.',
+  syncText: 'Save a reply to a Pinboard on your Mac. With iCloud sync on, you can tap that same reply on the Clipbara keyboard to insert it into a message on your iPhone.',
+  syncLink: 'Get on the App Store', syncNote: 'iOS 26+ · 7-day trial, then a one-time purchase',
+  syncAlt: 'The Clipbara keyboard on iPhone inserting a saved reply into a message',
+  privacyHeading: 'Where does your clipboard history go?',
   facts: [
-   ['No server', 'There is no developer server holding your clips. Optional sync uses your private iCloud database.'],
-   ['No account', 'Nothing to sign up for and nothing to log in to.'],
-   ['No analytics', 'No telemetry and no usage tracking.']
+   ['mac', 'On your Mac by default', 'Clips stay on your Mac. If you turn on sync, they travel between your devices through your private iCloud database.'],
+   ['lock', 'Leave sensitive apps out', 'Exclude apps like your password manager from history. Set how long you want Clipbara to keep the rest.'],
+   ['code', 'Open for inspection', 'No Clipbara account, no usage tracking. See how the app handles your data in the source code on GitHub.']
   ],
-  privacyMore: 'Apps such as password managers can be excluded from the history, and the code is open to read.',
   privacyLink: 'Privacy policy', sourceLink: 'Source code',
-
-  downloadHeading: 'Download',
-  downloadText: 'Both editions are built from the same repository. Run only one of them on a Mac.',
+  downloadHeading: 'Where will you use Clipbara?',
+  downloadText: 'Both editions include search, Pinboards, Clip Queue and optional direct paste. Install just one on your Mac.',
   editions: [
-   {name: 'Direct download', price: 'Free', sub: 'DMG or Homebrew. The open-source build.', button: 'Download the DMG',
-    rows: [['iPhone app and iCloud sync', 'Not included'], ['Paste into the active app', 'Included, with Accessibility permission'], ['Updates', 'Automatic, inside the app'], ['Requires', 'macOS 14 or later · Apple silicon and Intel']]},
-   {name: 'App Store', price: 'Free for 7 days', sub: 'Then one purchase for Mac and iPhone. No subscription.', button: 'Get it on the App Store',
-    rows: [['iPhone app and iCloud sync', 'Included'], ['Paste into the active app', 'Not included'], ['Updates', 'Through the App Store'], ['Requires', 'macOS 14 or later · iOS 26 or later']]}
+   {name: 'Mac only', price: 'Free', sub: 'Choose a .dmg under Assets on GitHub, or install with Homebrew.', button: 'Get it on GitHub',
+    rows: [['Requires', 'macOS 14+ · Apple silicon and Intel'], ['Storage', 'On your Mac']]},
+   {name: 'Mac and iPhone', price: '7 days free', sub: 'Then pay once for both devices. No subscription.', button: 'Get on the App Store',
+    rows: [['Requires', 'macOS 14+ · iOS 26+'], ['Storage', 'On device, with optional iCloud sync']]}
   ],
+
   copy: 'Copy Homebrew command', copied: 'Copied', copyFail: 'Select and copy the command.',
   signed: 'The DMG is signed with <strong>Developer ID Application: MinSang Kim (5DH57J8HLC)</strong> and notarized by Apple.',
   safetyLink: 'Official download channels',
@@ -66,11 +78,11 @@ export const content = {
   faqHeading: 'Questions',
   faqs: [
    ['Is Clipbara free?', 'The direct-download and Homebrew editions for Mac are free and open source. The App Store edition has a 7-day trial, followed by a one-time purchase that unlocks both Mac and iPhone. There is no subscription.'],
-   ['Which Mac edition should I choose?', 'Choose the App Store edition if you want iCloud sync and the iPhone companion. Choose the free DMG or Homebrew edition for a local Mac clipboard, including optional direct paste. The editions keep separate histories. You can export and import your history in Settings → General → Backup.'],
-   ['Does selecting a clip paste it into my app?', 'By default, selecting a clip puts it back on the clipboard and closes the panel. Press ⌘V in the app you were using. The DMG edition can do that last step for you when Paste into the Active App is enabled in Settings → Pasting and Accessibility permission is granted. The App Store edition does not include direct paste.'],
+   ['Which Mac edition should I choose?', 'Choose the App Store edition if you want iCloud sync and the iPhone companion. Choose the free DMG or Homebrew edition for local history on your Mac. The editions keep separate histories. You can export and import your history in Settings → General → Backup.'],
+   ['Does selecting a clip paste it into my app?', 'By default, selecting a clip puts it back on the clipboard and closes the panel. Press ⌘V in the app you were using. In both editions, enable Paste into the Active App in Settings → Pasting and grant Accessibility permission to automate that last step.'],
    ['How do iPhone sync and clipboard saving work?', 'Sync between Mac and iPhone is supported. Turn on iCloud sync in the App Store edition to share saved text, links, and images. Saving new copies on iPhone works differently: use the Paste button, the share sheet, or Save Clipboard When Opening. Clipbara does not continuously collect copies from other apps while it is closed. Images sync according to your sync settings and size limits; file items such as PDF documents do not sync.'],
    ['Where is my clipboard history stored?', 'Your Mac stores it locally. Optional iCloud sync in the App Store edition uses your private iCloud database. Clipbara does not run a server for your clips or collect analytics. You can exclude apps, set retention limits, and delete history in Settings.'],
-   ['Where can I get help or report a problem?', 'Open an issue in the official mobrava/Clipbara GitHub repository. Include your macOS or iOS version, the Clipbara version, and whether you use the App Store or DMG edition. Never include passwords or private clipboard contents.']
+   ['Where can I get help or report a problem?', 'Open an issue in the <a href="https://github.com/mobrava/Clipbara/issues">official GitHub repository</a>. Include your macOS or iOS version, the Clipbara version, and whether you use the App Store or DMG edition. Never include passwords or private clipboard contents.']
   ],
 
   product: 'Product', resources: 'Resources', source: 'Source code', safety: 'Official downloads',
@@ -92,53 +104,58 @@ export const content = {
   description: '복사 기록을 검색하고, 자주 쓰는 내용은 핀보드에 모아두세요. Mac 무료 오픈소스 앱. App Store판에서 iPhone과 iCloud 동기화도 사용할 수 있어요.',
   features: '기능', privacy: '개인정보', download: '다운로드', help: '자주 묻는 질문', updates: '업데이트', get: '다운로드', skip: '본문으로 바로가기', menu: '메뉴 열기',
 
-  hero: '복사한 모든 것을<br>단축키 하나로 다시',
-  sub: 'Mac용 클립보드 매니저예요.<br><span class="nowrap"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd>를</span> 누르면 복사 기록이 화면 아래에서 올라와요.',
-  cta: '다운로드', secondary: 'GitHub에서 보기',
-  note: 'Mac은 무료 오픈소스 · macOS 14 이상 · iPhone 동기화는 App Store판',
-  deviceAlt: 'Mac 화면 아래에 열린 Clipbara 기록 패널과 그 위의 Quick Look 미리보기',
-  phoneAlt: '예시 기록이 열린 iPhone용 Clipbara',
-
-  featureHeading: '기록, 검색, 핀보드, 미리보기',
-  slides: [
-   ['복사한 건 전부 남아요', '텍스트, 이미지, 링크, 파일, 색상까지 기록에 쌓여요. 카드를 한 번 클릭하면 다시 클립보드로 돌아와요.', 'panel-history', '이미지, 코드, 링크, 색상 예시가 담긴 Clipbara 기록 패널'],
-   ['열고 바로 입력하면 검색', '패널을 연 채로 입력하세요. 내용이나 제목으로 찾고, 유형과 날짜로 좁힐 수 있어요.', 'panel-search', '견적서를 검색해 일치하는 단어가 강조된 Clipbara 패널'],
-   ['자주 쓰는 건 핀보드에', '답장 문구, 코드 조각, 브랜드 색처럼 반복해서 쓰는 것들을 탭으로 묶어 두세요. <span class="nowrap"><kbd>⌘</kbd><kbd>1</kbd>부터</span> <span class="nowrap"><kbd>⌘</kbd><kbd>9</kbd>로</span> 바로 이동해요.', 'panel-pinboards', '예시 문구와 색상이 모여 있는 Clipbara 핀보드 탭'],
-   ['Space로 크게 보기', '붙여넣기 전에 내용을 확인하세요. 텍스트는 <span class="nowrap"><kbd>⌘</kbd><kbd>E</kbd>로</span> 그 자리에서 고칠 수 있어요.', 'quicklook-popover', 'Clipbara Quick Look으로 크게 연 이미지 클립']
+  hero: '아까 복사한 거, <span><em>여기</em> 있어요.</span>',
+  sub: 'Mac에서 <span class="nowrap"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd>를</span> 누르면 <br class="compact">복사한 글과 사진, 링크가 한눈에 보여요.',
+  cta: 'Mac용 무료 다운로드', secondary: 'App Store에서 받기',
+  note: 'GitHub · macOS 14+', storeNote: 'Mac + iPhone · 7일 무료 체험',
+  demo: {
+   title: 'Clipbara 복사 기록 체험', search: '예시 기록 검색', tabs: ['기록', '핀보드'], hint: '예시 카드를 눌러 보세요',
+   empty: '일치하는 예시가 없어요.', clear: '검색어 지우기', previous: '이전 카드', next: '다음 카드', close: '닫기',
+   history: [
+    ['담요를 두른 강아지 사진', 'pug', 'image'],
+    ['인사말 코드', greeting(true), 'code'],
+    ['Apple 디자인 가이드 링크', 'https://developer.apple.com/kr/design/human-interface-guidelines/'],
+    ['피오르 사진', 'fjord', 'image'],
+    ['색상', '#FF6A3D', 'color'],
+    ['제주 여행', '제주 여행\n10월 9일(금) 오전 11:05 김포 출발\n예약번호 K7Q2ZP\n좌석 34A (창가)']
+   ],
+   pinned: [
+    ['메일 서명', '박민지 | 프로덕트 디자이너\n한결랩\nminji@hangyeol.studio  010-1234-5678'],
+    ['브랜드 블루', '#3F63E2', 'color'],
+    ['바쁠 때 답장', '연락 주셔서 감사합니다! 이번 주는 출시 준비로 바빠서 금요일까지 답변드릴게요.'],
+    ['공증', notarize, 'code'], ['사무실 주소', '서울 성동구 연무장길 12, 3층\n(우) 04782'], ['포인트 컬러', '#FF6A3D', 'color']
+   ]
+  },
+  featureHeading: '복사한 내용을 다시 쓰는 법',
+  tips: [
+   ['search', '기억나는 단어로 검색', '패널을 열고 바로 입력하세요. 제목이나 내용으로 찾고, 유형과 날짜로 좁힐 수 있어요.'],
+   ['pin', '매번 쓰는 건 핀보드에', '메일 서명이나 자주 보내는 답장을 모아 두세요. <span class="nowrap"><kbd>⌘</kbd><kbd>1</kbd></span>부터 <span class="nowrap"><kbd>⌘</kbd><kbd>9</kbd></span>로 탭을 오갈 수 있어요.'],
+   ['preview', '붙여넣기 전에 확인', '<kbd>Space</kbd>로 크게 보고, 글은 <span class="nowrap"><kbd>⌘</kbd><kbd>E</kbd></span>로 고치세요. 카드를 고른 뒤 원래 앱에서 <span class="nowrap"><kbd>⌘</kbd><kbd>V</kbd>로</span> 붙여넣어요.']
   ],
-  carousel: 'Clipbara 기능', previous: '이전 기능', next: '다음 기능', slide: '기능 보기',
-
-  queueHeading: '여러 개 복사하고,<br>순서대로 붙여넣기',
-  queueText: '이름, 이메일, 전화번호를 먼저 복사해 두세요. <span class="nowrap"><kbd>⌘</kbd><kbd>V</kbd>를</span> 누를 때마다 다음 항목이 붙여넣어져서, 앱 사이를 오갈 필요가 없어요.',
-  queueNote: '클립 대기열은 별도 권한이 필요 없어요.', queueLink: '사용법 보기',
-  queueAlt: '붙여넣을 항목 세 개가 담긴 클립 대기열',
-
-  syncHeading: 'iPhone에서도<br>같은 기록',
-  syncRows: [
-   ['동기화', '두 기기에서 iCloud 동기화를 켜면 기록, 제목, 핀보드가 양쪽으로 오가요. 내 iCloud만 거쳐요.'],
-   ['키보드', 'Clipbara 키보드를 추가하고 지구본 키로 전환하면, 어느 앱에서든 클립을 탭해서 넣을 수 있어요.'],
-   ['iPhone에서 저장', 'iOS는 백그라운드에서 클립보드를 읽지 못하게 해요. Clipbara에서 붙여넣기 버튼을 누르거나 다른 앱에서 공유하면 저장돼요.']
-  ],
-  syncLink: 'App Store에서 받기', syncNote: 'App Store판 전용 · iOS 26 이상',
-  syncAlt: 'iPhone의 Clipbara 키보드로 저장해 둔 답장을 메시지에 넣는 화면',
-
-  privacyHeading: '기록은 내 기기에 남아요',
+  queueLabel: '클립 대기열', queueHeading: '세 번 복사해도<br>앱 전환은 한 번만.',
+  queueText: '메뉴 막대에서 ‘클립 대기열 시작’을 누르고 이름, 이메일, 전화번호를 차례로 복사하세요. 입력할 칸마다 <span class="nowrap"><kbd>⌘</kbd><kbd>V</kbd>를</span> 누르면 복사한 순서대로 들어가요.',
+  queueNote: '버튼을 세 번 눌러 보세요.', queueTry: '붙여넣기', queueReset: '다시 해보기', queueDone: '세 칸을 다 채웠어요.',
+  queueFields: [['이름', '박민지'], ['이메일', 'minji@hangyeol.studio'], ['전화번호', '010-1234-5678']],
+  syncLabel: 'Mac + iPhone', syncHeading: 'Mac에 저장한 답장을<br>iPhone에서도.',
+  syncText: '자주 보내는 답장을 Mac에서 핀보드에 넣어 두세요. 두 기기에서 iCloud 동기화를 켜면 iPhone의 Clipbara 키보드에서도 같은 답장을 골라 보낼 수 있어요.',
+  syncLink: 'App Store에서 받기', syncNote: 'iOS 26 이상 · 7일 체험 후 한 번만 구매',
+  syncAlt: '저장한 문구를 메시지에 넣는 iPhone용 Clipbara 키보드',
+  privacyHeading: '복사 기록은 어디에 저장되나요?',
   facts: [
-   ['서버 없음', '클립을 보관하는 개발자 서버가 없어요. 동기화를 켜도 내 개인 iCloud 데이터베이스만 써요.'],
-   ['계정 없음', '가입도 로그인도 없어요.'],
-   ['분석 없음', '사용 통계나 추적 도구를 넣지 않았어요.']
+   ['mac', '기본은 내 Mac에', '글과 사진은 내 Mac에 저장돼요. 동기화를 켰을 때만 내 iCloud를 통해 다른 기기로 보내요.'],
+   ['lock', '민감한 앱은 제외', '비밀번호 관리자처럼 기록을 남기고 싶지 않은 앱은 설정에서 제외하세요. 보관 기간도 정할 수 있어요.'],
+   ['code', '직접 확인할 수 있는 코드', 'Clipbara는 회원가입도 사용 추적도 없어요. 앱이 복사 기록을 다루는 방식은 GitHub에 공개돼 있어요.']
   ],
-  privacyMore: '비밀번호 관리자 같은 앱은 기록에서 제외할 수 있고, 코드는 누구나 볼 수 있어요.',
   privacyLink: '개인정보처리방침', sourceLink: '소스 코드',
-
-  downloadHeading: '다운로드',
-  downloadText: '두 버전 모두 같은 저장소에서 빌드해요. Mac에서는 하나만 실행하세요.',
+  downloadHeading: '어디에서 쓰고 싶으세요?',
+  downloadText: '두 버전 모두 검색, 핀보드, 클립 대기열과 바로 붙여넣기를 지원해요. Mac에는 하나만 설치하세요.',
   editions: [
-   {name: '직접 다운로드', price: '무료', sub: 'DMG 또는 Homebrew. 오픈소스 빌드예요.', button: 'DMG 다운로드',
-    rows: [['iPhone 앱, iCloud 동기화', '없음'], ['활성 앱에 바로 붙여넣기', '있음 (손쉬운 사용 권한 필요)'], ['업데이트', '앱 안에서 자동 업데이트'], ['요구 사양', 'macOS 14 이상 · Apple silicon, Intel']]},
-   {name: 'App Store', price: '7일 무료 체험', sub: '이후 한 번 구매로 Mac과 iPhone 모두. 구독은 없어요.', button: 'App Store에서 받기',
-    rows: [['iPhone 앱, iCloud 동기화', '있음'], ['활성 앱에 바로 붙여넣기', '없음'], ['업데이트', 'App Store'], ['요구 사양', 'macOS 14 이상 · iOS 26 이상']]}
+   {name: 'Mac에서만', price: '무료', sub: 'GitHub의 Assets에서 .dmg 파일을 받거나 Homebrew로 설치하세요.', button: 'GitHub에서 무료로 받기',
+    rows: [['필요한 환경', 'macOS 14 이상 · Apple silicon, Intel'], ['저장 위치', '내 Mac']]},
+   {name: 'Mac과 iPhone에서', price: '7일 무료 체험', sub: '한 번 구매하면 두 기기에서 계속 써요. 구독은 없어요.', button: 'App Store에서 받기',
+    rows: [['필요한 환경', 'macOS 14 이상 · iOS 26 이상'], ['저장 위치', '내 기기 · iCloud 동기화 선택']]}
   ],
+
   copy: 'Homebrew 명령어 복사', copied: '복사했어요', copyFail: '명령어를 선택해서 복사해 주세요.',
   signed: 'DMG는 <strong>Developer ID Application: MinSang Kim (5DH57J8HLC)</strong>으로 서명하고 Apple 공증을 받았어요.',
   safetyLink: '공식 다운로드 경로',
@@ -146,11 +163,11 @@ export const content = {
   faqHeading: '자주 묻는 질문',
   faqs: [
    ['Clipbara는 무료인가요?', 'Mac용 DMG와 Homebrew판은 무료 오픈소스예요. App Store판은 7일 무료 체험 후 한 번 구매하면 Mac과 iPhone에서 사용할 수 있어요. 구독은 없어요.'],
-   ['어떤 Mac 버전을 받으면 되나요?', 'iCloud 동기화와 iPhone 앱이 필요하면 App Store판을, Mac에서 로컬 기록과 선택적인 바로 붙여넣기를 쓰려면 무료 DMG나 Homebrew판을 받으세요. 두 버전의 기록은 따로 저장돼요. 설정 → 일반 → 백업에서 내보내기와 가져오기로 옮길 수 있어요.'],
-   ['기록을 누르면 바로 붙여넣어지나요?', '기본 동작은 선택한 내용을 클립보드에 넣고 패널을 닫는 거예요. 사용하던 앱에서 ⌘V를 누르면 붙여넣어져요. DMG판에서는 설정 → 붙여넣기에서 활성 앱에 붙여넣기를 켜고 손쉬운 사용 권한을 주면 이 단계도 자동으로 해줘요. App Store판에는 바로 붙여넣기가 없어요.'],
+   ['어떤 Mac 버전을 받으면 되나요?', 'iCloud 동기화와 iPhone 앱이 필요하면 App Store판을, Mac에서만 쓰려면 무료 DMG나 Homebrew판을 받으세요. 두 버전의 기록은 따로 저장돼요. 설정 → 일반 → 백업에서 내보내기와 가져오기로 옮길 수 있어요.'],
+   ['기록을 누르면 바로 붙여넣어지나요?', '기본 동작은 선택한 내용을 클립보드에 넣고 패널을 닫는 거예요. 사용하던 앱에서 ⌘V를 누르면 붙여넣어져요. 두 버전 모두 설정 → 붙여넣기에서 ‘앞에 있는 앱에 바로 붙여넣기’를 켜고 macOS 손쉬운 사용 권한을 허용하면 이 단계도 자동으로 처리해요.'],
    ['iPhone 동기화와 자동 저장은 어떻게 동작하나요?', 'Mac과 iPhone 간 동기화는 지원해요. App Store판에서 iCloud 동기화를 켜면 저장한 텍스트·링크·이미지를 함께 볼 수 있어요. 다만 iPhone의 새 복사 내용은 붙여넣기·공유 또는 ‘앱을 열 때 저장’ 기능으로 기록에 추가해요. 앱을 닫아 둔 상태에서 다른 앱의 복사 내용을 계속 수집하는 기능은 아니에요. 이미지는 동기화 설정과 용량 제한에 따라 전송되며, PDF 같은 문서의 파일 항목 자체는 동기화되지 않아요.'],
    ['복사 기록은 어디에 저장되나요?', 'Mac에 로컬로 저장돼요. App Store판에서 동기화를 켜면 개인 iCloud 데이터베이스를 사용해요. Clipbara는 클립을 보관하는 개발자 서버나 분석 도구를 사용하지 않아요. 설정에서 앱 제외, 보관 기간, 기록 삭제를 관리할 수 있어요.'],
-   ['문제가 생기면 어디로 문의하나요?', '공식 GitHub 저장소 mobrava/Clipbara에 이슈를 남겨 주세요. macOS나 iOS 버전, Clipbara 버전, App Store판인지 DMG판인지를 알려주시면 확인에 도움이 돼요. 비밀번호나 개인적인 복사 내용은 올리지 마세요.']
+   ['문제가 생기면 어디로 문의하나요?', '<a href="https://github.com/mobrava/Clipbara/issues">공식 GitHub 저장소</a>에 이슈를 남겨 주세요. macOS나 iOS 버전, Clipbara 버전, App Store판인지 DMG판인지를 알려주시면 확인에 도움이 돼요. 비밀번호나 개인적인 복사 내용은 올리지 마세요.']
   ],
 
   product: '제품', resources: '도움말', source: '소스 코드', safety: '공식 다운로드',

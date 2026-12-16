@@ -13,6 +13,21 @@ if (!base.startsWith('https://')) throw new Error('SITE_URL must use HTTPS');
 const escape = v => String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const plain = v => String(v).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const icons = {
+  search: '<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
+  history: '<path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/>',
+  pin: '<path d="M15 3 21 9l-2.5.6-4.8 5 .3 4L5.5 10l4 .3 5-4.8L15 3ZM10 14l-7 7"/>',
+  preview: '<rect x="2" y="4" width="20" height="16" rx="4"/><path d="M7 10V8h3m4 8h3v-2"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 15v3q0 2 2 2h12q2 0 2-2v-3"/>',
+  store: '<rect x="2.2" y="2.2" width="19.6" height="19.6" rx="5"/><path d="m10.5 6.5 6.6 11.2M13.5 6.5 7 17.7m-1.4-3.5h12.8"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
+  mac: '<rect x="2" y="3" width="20" height="14" rx="3"/><path d="M12 17v4m-4 0h8"/>',
+  lock: '<rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/>',
+  code: '<path d="m7 7-5 5 5 5M17 7l5 5-5 5m-3-14-4 18"/>',
+  queue: '<path d="m2 7 10-5 10 5-10 5L2 7Zm0 5 10 5 10-5M2 17l10 5 10-5"/>',
+  pointer: '<path d="M8 8l13 5-5.5 2.5L13 21 8 8ZM4 4l1 1m4-3v2M2 9h2"/>',
+  reset: '<path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/>',
+  github: '<path stroke="none" fill="currentColor" d="M12 .8A11.5 11.5 0 0 0 8.36 23.2c.57.1.79-.25.79-.55v-2.17c-3.2.7-3.88-1.35-3.88-1.35-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.16.09 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.35.95.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.1-.11-.3-.5-1.47.12-3.06 0 0 .97-.31 3.17 1.18a11.05 11.05 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.06a4.48 4.48 0 0 1 1.19 3.1c0 4.42-2.7 5.39-5.26 5.68.42.36.78 1.06.78 2.14v3.17c0 .31.21.66.8.55A11.5 11.5 0 0 0 12 .8Z"/>',
+
   copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
   left: '<path d="m14 6-6 6 6 6"/>',
   right: '<path d="m10 6 6 6-6 6"/>'
@@ -33,7 +48,7 @@ function header(lang, t, security = false) {
   const a = lang === 'ko' ? '../site-assets/' : './site-assets/';
   const home = security ? './' : '';
   const other = `${lang === 'ko' ? '../' : './ko/'}${security ? 'security.html' : ''}`;
-  return `<body><a class="skip-link" href="#main">${t.skip}</a><header class="site-header"><div class="header-inner wrap"><a href="./" class="brand" aria-label="Clipbara ${lang === 'ko' ? '홈' : 'home'}"><img src="${a}icon.webp" width="36" height="36" alt="">Clipbara</a><nav class="main-nav" id="main-nav" aria-label="${lang === 'ko' ? '주 메뉴' : 'Main navigation'}"><a href="${home}#features">${t.features}</a><a href="${home}#privacy">${t.privacy}</a><a href="${home}#faq">${t.help}</a><a href="${repo}/releases">${t.updates}</a><a class="mobile-only" href="${other}" lang="${lang === 'ko' ? 'en' : 'ko'}">${lang === 'ko' ? 'English' : '한국어'}</a></nav><div class="nav-end"><a class="language" href="${other}" lang="${lang === 'ko' ? 'en' : 'ko'}">${lang === 'ko' ? 'EN' : '한국어'}</a><a href="${home}#download" class="button small">${t.get}</a><button class="menu-toggle" aria-label="${t.menu}" aria-expanded="false" aria-controls="main-nav"><span></span><span></span></button></div></div></header>`;
+  return `<body class="${security ? 'official' : 'home'}"><a class="skip-link" href="#main">${t.skip}</a><header class="site-header"><div class="header-inner wrap"><a href="./" class="brand" aria-label="Clipbara ${lang === 'ko' ? '홈' : 'home'}"><img src="${a}icon.webp" width="36" height="36" alt="">Clipbara</a><nav class="main-nav" id="main-nav" aria-label="${lang === 'ko' ? '주 메뉴' : 'Main navigation'}"><a href="${home}#features">${t.features}</a><a href="${home}#iphone">iPhone</a><a href="${home}#privacy">${t.privacy}</a><a href="${home}#faq">${t.help}</a><a class="mobile-only" href="${repo}">GitHub Star</a><a class="mobile-only" href="${other}" lang="${lang === 'ko' ? 'en' : 'ko'}">${lang === 'ko' ? 'English' : '한국어'}</a></nav><div class="nav-end"><a class="source" href="${repo}" aria-label="Star on GitHub">${svg('github')}<span><span class="long">GitHub </span>Star</span></a><a class="language" href="${other}" lang="${lang === 'ko' ? 'en' : 'ko'}">${lang === 'ko' ? 'EN' : '한국어'}</a><a href="${home}#download" class="button small">${t.get}</a><button class="menu-toggle" aria-label="${t.menu}" aria-expanded="false" aria-controls="main-nav"><span></span><span></span></button></div></div></header>`;
 }
 
 function footer(lang, t, security = false) {
@@ -50,41 +65,68 @@ function homepage(lang, t) {
   const img = (name, alt, w, h, extra = 'loading="lazy"') => `<img src="${a}${name}${loc}.webp" alt="${escape(plain(alt))}" width="${w}" height="${h}" ${extra} decoding="async">`;
   const rows = list => list.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 
-  const hero = `<section class="hero" aria-labelledby="hero-heading">
-<div class="wrap"><h1 id="hero-heading">${t.hero}</h1><p class="hero-copy">${t.sub}</p><div class="hero-actions"><a class="button" href="#download">${t.cta}</a><a class="button secondary" href="${repo}">${t.secondary}</a></div><p class="hero-note">${t.note}</p></div>
-<div class="stage"><div class="mac"><div class="mac-lid"><div class="mac-screen"><img class="mac-ql" src="${a}quicklook-popover${loc}.webp" alt="" width="1600" height="1172" decoding="async"><div class="mac-panel">${img('panel-history', t.deviceAlt, 3840, 747, 'fetchpriority="high"')}</div></div></div><div class="mac-base"></div></div><img class="stage-phone" src="${a}phone${loc}.webp" alt="${escape(t.phoneAlt)}" width="733" height="${lang === 'ko' ? 1560 : 1555}" decoding="async"></div>
-</section>`;
-
-  const tones = ['orange', 'dark', 'blue', 'light'];
-  const card = (s, i) => {
-    const popover = s[2] === 'quicklook-popover';
-    return `<article class="feature-card tone-${tones[i]}${popover ? ' is-popover' : ''}" aria-roledescription="slide" aria-label="${i + 1} / ${t.slides.length}"><div class="feature-text"><h3>${s[0]}</h3><p>${s[1]}</p></div><div class="${popover ? 'shot-popover' : s[2].endsWith('-dark') ? 'shot-panel shot-dark' : 'shot-panel'}">${popover ? img(s[2], s[3], 1600, 1172) : img(s[2], s[3], 3840, 747)}</div></article>`;
+  const cta = (label, appStore = false) => `<a class="button${appStore ? ' secondary' : ''}" href="${appStore ? storeHref : release}">${svg(appStore ? 'store' : 'download')}${label}</a>`;
+  const d = t.demo;
+  // Both 3840x747 native panel renders use the same six complete cards.
+  // Keep image and sample text together so search, preview and alt text agree.
+  const cardRow = (clips, index) => {
+    const panel = index ? 'panel-pinboards' : 'panel-history';
+    const positions = [43,646,1248,1851,2455,3058];
+    return `<div class="clips" id="board-${index}" aria-label="${d.tabs[index]}" role="group"${index ? ' hidden' : ''}>
+      ${clips.map(([title, value, kind = 'text'], i) => {
+        const body = kind === 'image' ? `<img src="${a}${value}.webp" alt="${escape(title)}" width="1024" height="576">`
+          : kind === 'color' ? `<span class="sample-color" style="background:${value}"></span><code>${value}</code>`
+          : `<${kind === 'code' ? 'pre' : 'p'}>${escape(value)}</${kind === 'code' ? 'pre' : 'p'}>`;
+        return `<button class="clip" aria-label="${escape(title)}" aria-haspopup="dialog" style="--offset:${positions[i]}">
+          ${img(panel, '', 3840, 747, index ? 'fetchpriority="low"' : 'fetchpriority="high"')}
+          <template>${body}</template></button>`;
+      }).join('\n')}
+    </div>`;
   };
-  const features = `<section class="features" id="features" aria-labelledby="features-heading">
-<div class="wrap"><h2 id="features-heading">${t.featureHeading}</h2></div>
-<div class="feature-track" role="region" aria-roledescription="carousel" aria-label="${t.carousel}" tabindex="0">${t.slides.map(card).join('')}</div>
-<div class="carousel-controls wrap"><span></span><div class="dots">${t.slides.map((_, i) => `<button class="dot" aria-label="${t.slide} ${i + 1}" aria-current="${i === 0}"></button>`).join('')}</div><div class="arrows"><span class="sr-only" data-carousel-status aria-live="polite">1 / ${t.slides.length}</span><button class="round-button" data-prev aria-label="${t.previous}" disabled>${svg('left')}</button><button class="round-button" data-next aria-label="${t.next}">${svg('right')}</button></div></div>
-</section>`;
+  const demo = `<section aria-label="${d.title}" class="demo" id="demo">
+    <div class="toolbar">
+      <label class="search">${svg('search')}<input type="search" placeholder="${d.search}" aria-label="${d.search}" autocomplete="off" spellcheck="false"></label>
+      <div class="boards">${d.tabs.map((tab,i) => `<button aria-pressed="${i === 0}" aria-controls="board-${i}">${svg(i ? 'pin' : 'history')}${tab}</button>`).join('')}</div>
+      <span class="hint">${svg('pointer')}${d.hint}</span>
+      <div class="arrows"><button data-prev aria-label="${d.previous}" disabled>${svg('left')}</button><button data-next aria-label="${d.next}">${svg('right')}</button></div>
+    </div>
+    <div class="board-shell">${cardRow(d.history, 0)}${cardRow(d.pinned, 1)}
+      <div class="empty" role="status" hidden>${d.empty} <button>${d.clear}</button></div>
+    </div>
+    <dialog aria-labelledby="peek-title"><div class="peek-header"><strong id="peek-title"></strong><button aria-label="${d.close}" autofocus>${svg('close')}</button></div><div class="peek-body"></div></dialog>
+  </section>`;
+  const hero = `<section class="hero" aria-labelledby="hero-heading">
+    <img class="lake" src="${a}lake.webp" alt="" width="2400" height="1422" fetchpriority="high">
+    <div class="hero-intro wrap"><h1 id="hero-heading">${t.hero.replace('</em>', '<svg viewBox="0 0 184 19" aria-hidden="true" preserveAspectRatio="none"><path fill="currentColor" d="M2 13Q74-7 177 6c9 1 9 5 1 5Q93 5 6 18C1 19-2 15 2 13Z"/></svg></em>')}</h1>
+      <p class="hero-copy">${t.sub}</p>
+      <div class="hero-actions"><div>${cta(t.cta)}<p>${t.note}</p></div><div>${cta(t.secondary,true)}<p>${t.storeNote}</p></div></div>
+    </div>${demo}
+  </section>`;
 
-  const chord = k => `<span class="chord"><kbd>⌘</kbd><kbd>${k}</kbd></span>`;
-  const queue = `<section class="queue" aria-labelledby="queue-heading"><div class="wrap split">
-<div class="split-text"><h2 id="queue-heading">${t.queueHeading}</h2><p>${t.queueText}</p><div class="keyseq" aria-hidden="true"><span class="keyseq-group">${chord('C').repeat(3)}</span><span class="keyseq-group"><span class="keyseq-arrow">→</span>${chord('V').repeat(3)}</span></div><p class="fine">${t.queueNote} <a href="${repo}#usage">${t.queueLink}</a></p></div>
-<div class="queue-shot">${img('queue-hud', t.queueAlt, 1200, 548)}</div>
-</div></section>`;
-
-  const iphone = `<section class="iphone" id="iphone" aria-labelledby="iphone-heading"><div class="wrap split">
-<div class="iphone-shot">${img('iphone-keyboard', t.syncAlt, 1200, 1500)}</div>
-<div class="split-text"><h2 id="iphone-heading">${t.syncHeading}</h2><dl class="rows">${rows(t.syncRows)}</dl><a class="button" href="${storeHref}">${t.syncLink}</a><p class="fine">${t.syncNote}</p></div>
-</div></section>`;
-
+  const columns = list => list.map(([icon,title,body]) => `<div>${svg(icon)}<h3>${title}</h3><p>${body}</p></div>`).join('');
+  const features = `<section class="features wrap" id="features"><h2 class="sr-only">${t.featureHeading}</h2><div class="columns">${columns(t.tips)}</div></section>`;
+  const queue = `<section class="queue wrap split" aria-labelledby="queue-heading">
+    <div class="split-text"><span class="label">${svg('queue')}${t.queueLabel}</span>
+      <h2 id="queue-heading">${t.queueHeading}</h2><p>${t.queueText}</p></div>
+    <div class="queue-stage"><div class="queue-window">
+      <div class="queue-top">${svg('queue')}${t.queueLabel} <span aria-hidden="true">0 / 3</span></div>
+      <dl>${t.queueFields.map(([key,val])=>`<div><dt>${key}</dt><dd data-value="${escape(val)}"></dd></div>`).join('')}</dl>
+      <div class="queue-control"><span role="status" data-done="${t.queueDone}">${t.queueNote}</span>
+        <button><span>${t.queueTry} <kbd>⌘ V</kbd></span><span hidden>${svg('reset')}${t.queueReset}</span></button></div>
+    </div></div>
+  </section>`;
+  const iphone = `<section class="iphone wrap split" id="iphone" aria-labelledby="iphone-heading">
+    <div class="iphone-shot">${img('iphone-keyboard', t.syncAlt, 1200, 1500)}</div>
+    <div class="split-text"><span class="label">${t.syncLabel}</span><h2 id="iphone-heading">${t.syncHeading}</h2>
+      <p>${t.syncText}</p>${cta(t.syncLink,true)}<p class="fine">${t.syncNote}</p></div>
+  </section>`;
   const privacy = `<section class="privacy" id="privacy" aria-labelledby="privacy-heading"><div class="wrap">
-<h2 id="privacy-heading">${t.privacyHeading}</h2>
-<div class="facts">${t.facts.map(([k, v]) => `<div><h3>${k}</h3><p>${v}</p></div>`).join('')}</div>
-<p class="privacy-more">${t.privacyMore} <a href="${lang === 'ko' ? '../' : './'}privacy.html">${t.privacyLink}</a> · <a href="${repo}">${t.sourceLink}</a></p>
-</div></section>`;
+    <h2 id="privacy-heading">${t.privacyHeading}</h2><div class="columns">${columns(t.facts)}</div>
+    <div class="privacy-more"><a href="${lang === 'ko' ? '../' : './'}privacy.html">${t.privacyLink}</a><a href="${repo}">${svg('github')}${t.sourceLink}</a></div>
+  </div></section>`;
 
   const brew = `<div class="brew"><code>brew install --cask mobrava/tap/clipbara</code><button class="copy-button" data-copy-brew data-success="${t.copied}" data-failure="${t.copyFail}" aria-label="${t.copy}">${svg('copy')}</button><span class="copy-feedback" role="status" aria-live="polite"></span></div>`;
-  const edition = (e, i) => `<article class="edition"><h3>${e.name}</h3><p class="edition-price">${e.price}</p><p class="edition-sub">${e.sub}</p><a class="button${i === 0 ? ' secondary' : ''}" href="${i === 0 ? release : storeHref}">${e.button}</a><dl class="rows">${rows(e.rows)}</dl>${i === 0 ? brew : ''}</article>`;
+  const edition = (e, i) => `<article class="edition"><h3>${e.name}</h3><p class="edition-price">${e.price}</p><p class="edition-sub">${e.sub}</p>${cta(e.button,i === 1)}<dl class="rows">${rows(e.rows)}</dl>${i === 0 ? brew : ''}</article>`;
   const download = `<section class="download" id="download" aria-labelledby="download-heading"><div class="wrap">
 <h2 id="download-heading">${t.downloadHeading}</h2><p class="section-copy">${t.downloadText}</p>
 <div class="editions">${t.editions.map(edition).join('')}</div>

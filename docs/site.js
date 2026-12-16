@@ -4,42 +4,118 @@ const menu = document.querySelector('.main-nav');
 const menuButton = document.querySelector('.menu-toggle');
 function closeMenu() { menu?.classList.remove('open'); menuButton?.setAttribute('aria-expanded', 'false'); }
 menuButton?.addEventListener('click', () => { const open = menuButton.getAttribute('aria-expanded') !== 'true'; menuButton.setAttribute('aria-expanded', String(open)); menu.classList.toggle('open', open); });
-menu?.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
+header?.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuButton?.getAttribute('aria-expanded') === 'true') { closeMenu(); menuButton.focus(); } });
 window.matchMedia('(min-width: 761px)').addEventListener('change', e => { if (e.matches) closeMenu(); });
+document.addEventListener('click', event => { if (!header?.contains(event.target)) closeMenu(); });
 function updateHeader() { header?.classList.toggle('scrolled', window.scrollY > 8); }
 window.addEventListener('scroll', updateHeader, {passive:true}); updateHeader();
-const track = document.querySelector('.feature-track');
-if (track) {
-  const cards = [...track.querySelectorAll('.feature-card')];
-  const dots = [...document.querySelectorAll('.dot')];
-  const prev = document.querySelector('[data-prev]');
-  const next = document.querySelector('[data-next]');
-  const live = document.querySelector('[data-carousel-status]');
-  let current = 0, frame = 0;
-  function go(index) {
-    const target = Math.max(0, Math.min(cards.length - 1, index));
-    const padding = parseFloat(getComputedStyle(track).paddingLeft);
-    track.scrollTo({left: cards[target].offsetLeft - track.offsetLeft - padding, behavior: reducedMotion.matches ? 'instant' : 'smooth'});
-  }
+
+// The demo uses only the static samples. Never listen for copy/paste or
+// intercept system shortcuts, even when the panel has keyboard focus.
+function initDemo(panel) {
+  const search = panel.querySelector('input');
+  const tabs = [...panel.querySelectorAll('[aria-pressed]')];
+  const rows = [...panel.querySelectorAll('.clips')];
+  const empty = panel.querySelector('.empty');
+  const dialog = panel.querySelector('dialog');
+  const title = dialog.querySelector('strong');
+  const body = dialog.querySelector('.peek-body');
+  const prev = panel.querySelector('[data-prev]');
+  const next = panel.querySelector('[data-next]');
+  let row = rows[0];
+  const fold = s => s.normalize('NFC').toLowerCase().trim();
+  const samples = new Map([...panel.querySelectorAll('.clip')].map(card => {
+    const content = card.querySelector('template').content;
+    const label = card.getAttribute('aria-label');
+    const extra = content.querySelector('img') ? ' image 이미지' : '';
+    return [card, {label, content, text: fold(label + ' ' + content.textContent + extra)}];
+  }));
   function sync() {
-    const max = track.scrollWidth - track.clientWidth;
-    const padding = parseFloat(getComputedStyle(track).paddingLeft);
-    const x = track.scrollLeft + padding;
-    current = cards.reduce((best, card, i) => Math.abs(card.offsetLeft - track.offsetLeft - x) < Math.abs(cards[best].offsetLeft - track.offsetLeft - x) ? i : best, 0);
-    if (track.scrollLeft >= max - 3) current = cards.length - 1;
-    prev.disabled = current === 0;
-    next.disabled = current === cards.length - 1;
-    dots.forEach((dot, i) => dot.setAttribute('aria-current', String(i === current)));
-    live.textContent = `${current + 1} / ${cards.length}`;
-    frame = 0;
+    prev.disabled = row.scrollLeft < 2;
+    next.disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 2;
   }
-  track.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(sync); }, {passive:true});
-  track.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(current + (e.key === 'ArrowRight' ? 1 : -1)); } });
-  dots.forEach((dot, i) => dot.addEventListener('click', () => go(i)));
-  prev.addEventListener('click', () => go(current - 1)); next.addEventListener('click', () => go(current + 1));
-  window.addEventListener('resize', sync); sync();
+  function filter() {
+    const query = fold(search.value);
+    for (const card of row.children) card.hidden = !samples.get(card).text.includes(query);
+    empty.hidden = !!row.querySelector('.clip:not([hidden])');
+    row.scrollLeft = 0;
+    sync();
+  }
+  tabs.forEach((tab,i) => tab.addEventListener('click', () => {
+    if (row === rows[i]) return;
+    tabs.forEach((button,k) => button.setAttribute('aria-pressed', String(k === i)));
+    row.hidden = true;
+    row = rows[i];
+    row.hidden = false;
+    search.value = '';
+    filter();
+  }));
+  search.addEventListener('input', filter);
+  search.addEventListener('keydown', e => {
+    if (e.key === 'Enter') row.querySelector('.clip:not([hidden])')?.focus();
+  });
+  empty.querySelector('button').addEventListener('click', () => {
+    search.value = ''; filter(); search.focus();
+  });
+  function move(dir) {
+    const first = row.querySelector('.clip:not([hidden])');
+    if (!first) return;
+    const step = first.getBoundingClientRect().width + parseFloat(getComputedStyle(row).gap);
+    row.scrollBy({left: dir * step, behavior: reducedMotion.matches ? 'instant' : 'smooth'});
+  }
+  prev.addEventListener('click', () => move(-1));
+  next.addEventListener('click', () => move(1));
+  for (const strip of rows) {
+    strip.addEventListener('scroll', sync, {passive:true});
+    strip.addEventListener('keydown', e => {
+      if (e.altKey || e.metaKey || e.ctrlKey || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      e.preventDefault();
+      const visible = [...strip.querySelectorAll('.clip:not([hidden])')];
+      const card = visible[visible.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : -1)];
+      card?.focus({preventScroll:true});
+      card?.scrollIntoView({block:'nearest', inline:'nearest'});
+    });
+    strip.addEventListener('click', e => {
+      const sample = samples.get(e.target.closest('.clip'));
+      if (!sample) return;
+      title.textContent = sample.label;
+      body.replaceChildren(sample.content.cloneNode(true));
+      dialog.showModal();
+    });
+  }
+  dialog.querySelector('button').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  new ResizeObserver(sync).observe(panel);
+  sync();
 }
+
+function initQueue(stage) {
+  const fields = [...stage.querySelectorAll('dd')];
+  const button = stage.querySelector('button');
+  const counter = stage.querySelector('.queue-top span');
+  const status = stage.querySelector('[role=status]');
+  const note = status.textContent;
+  let count = 0;
+  function render() {
+    const done = count === fields.length;
+    fields.forEach((field, i) => {
+      field.textContent = i < count ? field.dataset.value : '';
+      field.classList.toggle('ready', i === count);
+    });
+    counter.textContent = `${count} / ${fields.length}`;
+    status.textContent = done ? status.dataset.done : count ? fields[count-1].textContent + ' · ' + counter.textContent : note;
+    button.children[0].hidden = done;
+    button.children[1].hidden = !done;
+  }
+  button.addEventListener('click', () => { count = (count + 1) % (fields.length + 1); render(); });
+  render();
+}
+const demo = document.querySelector('.demo');
+if (demo) initDemo(demo);
+const stage = document.querySelector('.queue-window');
+if (stage) initQueue(stage);
+
 const copyButton = document.querySelector('[data-copy-brew]');
 copyButton?.addEventListener('click', async () => {
   const output = document.querySelector('.copy-feedback');

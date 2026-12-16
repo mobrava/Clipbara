@@ -28,6 +28,18 @@ for(const page of pages){
  }
  for(const match of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)){const schema=JSON.parse(match[1]);assert.equal(schema.name,'Clipbara');assert.ok(schema.sameAs.includes('https://github.com/mobrava/Clipbara'));checks++;}
  for(const term of ['id6803537696','https://github.com/mobrava/Clipbara']){assert.ok(html.includes(term));checks++;}
+ if(page.endsWith('index.html')){
+  const repo = 'https://github.com/mobrava/Clipbara';
+  const buttons = [...html.matchAll(/<a class="button(?: secondary)?" href="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(buttons.filter(url => url === repo + '/releases/latest').length, 2, page+': Mac links to latest release');checks++;
+  assert.equal(buttons.filter(url => url.includes('/id6803537696?') && url.includes('ct=official_website')).length, 3);checks++;
+  assert.ok(html.includes('class="source" href="'+repo+'"'),page+': Star link goes to repository');checks++;
+  assert.equal((html.match(/class="clip"/g)||[]).length,12);checks++;
+  assert.equal((html.match(/<dd data-value=/g)||[]).length,3);checks++;
+  for (const target of html.matchAll(/aria-(?:controls|labelledby)="([^"]+)"/g)){
+   assert.ok(ids.includes(target[1]),page+': inaccessible reference '+target[1]);checks++;
+  }
+ }
  console.log(`PASS ${page}`);
 }
 const css=await fs.readFile(path.join(root,'site.css'),'utf8');assert.ok(css.includes('prefers-reduced-motion'));checks++;
