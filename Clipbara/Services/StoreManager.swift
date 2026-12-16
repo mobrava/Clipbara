@@ -1,5 +1,6 @@
 import Foundation
 import os.log
+import SQLite3
 
 enum StoreManager {
 
@@ -63,6 +64,28 @@ enum StoreManager {
         }
 
         logger.info("Backup created")
+    }
+
+    /// Indexes for sorting history by copy date and for the duplicate check
+    /// by content hash, which otherwise read the whole table on every copy.
+    /// SwiftData's `#Index` needs macOS 15, so they are added with SQLite
+    /// before the container opens. Core Data leaves indexes it didn't create
+    /// alone and drops them with the table if a migration rebuilds it, so the
+    /// store stays readable by builds without this, and the next launch puts
+    /// them back. A store that doesn't exist yet gets them on the next launch.
+    static func addIndexes(at storeURL: URL) {
+        guard FileManager.default.fileExists(atPath: storeURL.path) else { return }
+        var db: OpaquePointer?
+        defer { sqlite3_close(db) }
+        guard sqlite3_open_v2(storeURL.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK else { return }
+        sqlite3_busy_timeout(db, 1000)
+        let sql = """
+            CREATE INDEX IF NOT EXISTS CLIPBARA_ZCLIPBOARDITEM_ZCOPIEDAT ON ZCLIPBOARDITEM (ZCOPIEDAT);
+            CREATE INDEX IF NOT EXISTS CLIPBARA_ZCLIPBOARDITEM_ZCONTENTHASH ON ZCLIPBOARDITEM (ZCONTENTHASH);
+            """
+        if sqlite3_exec(db, sql, nil, nil, nil) != SQLITE_OK {
+            logger.error("Could not add indexes: \(String(cString: sqlite3_errmsg(db)))")
+        }
     }
 
     /// 손상 복구용: store 및 관련 파일을 지우지 않고 옆으로 옮긴다.
