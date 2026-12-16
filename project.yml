@@ -228,6 +228,7 @@ targets:
       - path: Clipbara/Services/ContentTypeClassifier.swift
       - path: Clipbara/Utilities/URLCommand.swift
       - path: Clipbara/Utilities/LinkPreviewPolicy.swift
+      - path: Clipbara/Utilities/XPostEmbed.swift
       - path: Clipbara/Utilities/RepeatedPressFilter.swift
       - path: Clipbara/Services/ClipUndoStack.swift
       - path: Shared/Models/ClipboardItem.swift

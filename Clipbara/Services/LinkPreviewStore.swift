@@ -107,6 +107,7 @@ final class LinkPreviewStore {
     }
 
     private static func fetch(_ url: URL) async -> LinkPreview? {
+        async let postTitle = fetchPostTitle(url)
         let box: MetadataBox? = await withCheckedContinuation { continuation in
             let provider = LPMetadataProvider()
             provider.timeout = 12
@@ -115,15 +116,26 @@ final class LinkPreviewStore {
                 continuation.resume(returning: metadata.map(MetadataBox.init))
             }
         }
-        guard let metadata = box?.metadata else { return nil }
+        let metadata = box?.metadata
+        let imageData = await loadImageData(metadata?.imageProvider)
+        let iconData = await loadImageData(metadata?.iconProvider)
 
-        let title = metadata.title
-        let imageData = await loadImageData(metadata.imageProvider)
-        let iconData = await loadImageData(metadata.iconProvider)
-
-        async let image = shrink(imageData, maxPixelSize: 640)
+        async let image = shrink(imageData, maxPixelSize: 480)
         async let icon = shrink(iconData, maxPixelSize: 64)
+        let title = await postTitle ?? metadata?.title
+        guard metadata != nil || title != nil else { return nil }
         return LinkPreview(title: title, imageData: await image, iconData: await icon)
+    }
+
+    private nonisolated static let session = URLSession(configuration: .ephemeral)
+
+    /// The text of an X post, from X's oEmbed endpoint. Nil for other links.
+    private nonisolated static func fetchPostTitle(_ url: URL) async -> String? {
+        guard XPostEmbed.isPost(url), let endpoint = XPostEmbed.endpoint(for: url) else { return nil }
+        let request = URLRequest(url: endpoint, timeoutInterval: 10)
+        guard let (data, response) = try? await session.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return XPostEmbed.title(from: data)
     }
 
     private static func loadImageData(_ provider: NSItemProvider?) async -> Data? {

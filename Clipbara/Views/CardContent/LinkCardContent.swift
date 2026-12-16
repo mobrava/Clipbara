@@ -101,7 +101,7 @@ struct LinkCardContent: View {
             if let title = preview.title {
                 Text(title)
                     .font(.system(size: 12, weight: .semibold))
-                    .lineLimit(preview.image == nil ? 4 : 2)
+                    .lineLimit(titleLineLimit(hasImage: preview.image != nil))
                     .foregroundStyle(textColor.opacity(0.95))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -116,6 +116,13 @@ struct LinkCardContent: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// An X post's title is its text, so it gets a third line under the image.
+    private func titleLineLimit(hasImage: Bool) -> Int {
+        guard hasImage else { return 4 }
+        if let url = Self.url(from: urlString), XPostEmbed.isPost(url) { return 3 }
+        return 2
     }
 
     private func domainRow(icon: NSImage?, weight: Font.Weight, size: CGFloat, opacity: Double) -> some View {
