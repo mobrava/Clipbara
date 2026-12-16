@@ -7,6 +7,7 @@ struct PrivacySettingsTab: View {
     @Query(sort: \ExcludedApp.appName) private var excludedApps: [ExcludedApp]
     @AppStorage(ContentTypeClassifier.ignoresConfidentialDefaultsKey) private var ignoresConfidential = true
     @AppStorage(ContentTypeClassifier.ignoresTransientDefaultsKey) private var ignoresTransient = true
+    @AppStorage(LinkPreviewPolicy.enabledDefaultsKey) private var showsLinkPreviews = false
 
     var body: some View {
         Form {
@@ -18,6 +19,16 @@ struct PrivacySettingsTab: View {
                 Toggle(isOn: $ignoresTransient) {
                     Text("Ignore Temporary Content")
                     Text("Doesn't save data that other apps put on the clipboard only for a moment.")
+                }
+            }
+
+            Section {
+                Toggle(isOn: $showsLinkPreviews) {
+                    Text("Show Link Previews")
+                    Text("Loads the title and image of copied links from their websites. Links that look like sign-in, password reset or unsubscribe links are not loaded.")
+                }
+                .onChange(of: showsLinkPreviews) { _, isOn in
+                    if !isOn { LinkPreviewStore.shared.removeAll() }
                 }
             }
 

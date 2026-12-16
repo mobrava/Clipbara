@@ -1,0 +1,197 @@
+import AppKit
+import CryptoKit
+import ImageIO
+import LinkPresentation
+import UniformTypeIdentifiers
+
+/// Title, image and site icon of a link, as stored in the disk cache.
+struct LinkPreview: Codable, Sendable, Equatable {
+    var title: String?
+    var imageData: Data?
+    var iconData: Data?
+
+    var hasContent: Bool {
+        !(title ?? "").isEmpty || imageData != nil
+    }
+}
+
+/// Loads link previews with LinkPresentation and keeps them in memory and in
+/// the app's Caches folder, so a link is fetched once, not every time the
+/// panel opens. Fetching starts only when a link card is shown and the
+/// setting is on.
+@MainActor
+final class LinkPreviewStore {
+    static let shared = LinkPreviewStore()
+
+    /// A preview ready to draw.
+    final class Entry {
+        let title: String?
+        let image: NSImage?
+        let icon: NSImage?
+
+        init(_ preview: LinkPreview) {
+            let title = preview.title?.trimmingCharacters(in: .whitespacesAndNewlines)
+            self.title = (title?.isEmpty ?? true) ? nil : title
+            self.image = preview.imageData.flatMap(NSImage.init(data:))
+            self.icon = preview.iconData.flatMap(NSImage.init(data:))
+        }
+
+        var hasContent: Bool { title != nil || image != nil }
+    }
+
+    private let memory: NSCache<NSString, Entry> = {
+        let cache = NSCache<NSString, Entry>()
+        cache.countLimit = 120
+        return cache
+    }()
+    /// Links that gave nothing this session. Tried again after a relaunch.
+    private var misses: Set<String> = []
+    private var inFlight: [String: Task<LinkPreview?, Never>] = [:]
+
+    func cachedEntry(for url: URL) -> Entry? {
+        memory.object(forKey: Self.key(for: url) as NSString)
+    }
+
+    func entry(for url: URL) async -> Entry? {
+        let key = Self.key(for: url)
+        if let hit = memory.object(forKey: key as NSString) { return hit }
+        if misses.contains(key) { return nil }
+
+        let task: Task<LinkPreview?, Never>
+        if let running = inFlight[key] {
+            task = running
+        } else {
+            task = Task { await Self.load(url, key: key) }
+            inFlight[key] = task
+        }
+        let preview = await task.value
+        inFlight[key] = nil
+
+        guard let preview, preview.hasContent else {
+            misses.insert(key)
+            return nil
+        }
+        let entry = Entry(preview)
+        memory.setObject(entry, forKey: key as NSString)
+        return entry
+    }
+
+    /// Forgets every preview, on disk too. Called when the setting is turned
+    /// off and when history is cleared.
+    func removeAll() {
+        memory.removeAllObjects()
+        misses.removeAll()
+        for task in inFlight.values { task.cancel() }
+        inFlight.removeAll()
+        if let directory = Self.directory {
+            try? FileManager.default.removeItem(at: directory)
+        }
+    }
+
+    // MARK: - Loading
+
+    private static func load(_ url: URL, key: String) async -> LinkPreview? {
+        if let stored = await readDisk(key) { return stored }
+        guard LinkPreviewPolicy.isEnabled, LinkPreviewPolicy.shouldFetch(url) else { return nil }
+        guard let preview = await fetch(url), !Task.isCancelled else { return nil }
+        if preview.hasContent, LinkPreviewPolicy.isEnabled {
+            await writeDisk(preview, key: key)
+        }
+        return preview
+    }
+
+    /// `LPLinkMetadata` is not `Sendable`; it is created on a LinkPresentation
+    /// queue and only read on the main actor after this hand-off.
+    private struct MetadataBox: @unchecked Sendable {
+        let metadata: LPLinkMetadata
+    }
+
+    private static func fetch(_ url: URL) async -> LinkPreview? {
+        let box: MetadataBox? = await withCheckedContinuation { continuation in
+            let provider = LPMetadataProvider()
+            provider.timeout = 12
+            // @Sendable: LinkPresentation calls back on its own queue, not the main actor.
+            provider.startFetchingMetadata(for: url) { @Sendable metadata, _ in
+                continuation.resume(returning: metadata.map(MetadataBox.init))
+            }
+        }
+        guard let metadata = box?.metadata else { return nil }
+
+        let title = metadata.title
+        let imageData = await loadImageData(metadata.imageProvider)
+        let iconData = await loadImageData(metadata.iconProvider)
+
+        async let image = shrink(imageData, maxPixelSize: 640)
+        async let icon = shrink(iconData, maxPixelSize: 64)
+        return LinkPreview(title: title, imageData: await image, iconData: await icon)
+    }
+
+    private static func loadImageData(_ provider: NSItemProvider?) async -> Data? {
+        guard let provider else { return nil }
+        let type = provider.registeredTypeIdentifiers.first { identifier in
+            UTType(identifier)?.conforms(to: .image) == true
+        } ?? UTType.image.identifier
+        return await withCheckedContinuation { continuation in
+            _ = provider.loadDataRepresentation(forTypeIdentifier: type) { @Sendable data, _ in
+                continuation.resume(returning: data)
+            }
+        }
+    }
+
+    /// Re-encodes to a small JPEG, or PNG when the image has transparency,
+    /// so a cached preview stays in the tens of kilobytes.
+    private nonisolated static func shrink(_ data: Data?, maxPixelSize: Int) async -> Data? {
+        guard let data, let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+
+        let opaque: Bool = switch image.alphaInfo {
+        case .none, .noneSkipFirst, .noneSkipLast: true
+        default: false
+        }
+        let type = opaque ? UTType.jpeg : UTType.png
+        let output = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(output, type.identifier as CFString, 1, nil) else { return nil }
+        let properties: [CFString: Any] = opaque ? [kCGImageDestinationLossyCompressionQuality: 0.82] : [:]
+        CGImageDestinationAddImage(destination, image, properties as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return output as Data
+    }
+
+    // MARK: - Disk
+
+    /// `~/Library/Caches/<bundle id>/LinkPreviews`, inside the container for
+    /// sandboxed builds.
+    private nonisolated static var directory: URL? {
+        guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.minsang.PasteClip"
+        return caches
+            .appendingPathComponent(bundleID, isDirectory: true)
+            .appendingPathComponent("LinkPreviews", isDirectory: true)
+    }
+
+    private nonisolated static func key(for url: URL) -> String {
+        SHA256.hash(data: Data(url.absoluteString.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
+    }
+
+    private nonisolated static func readDisk(_ key: String) async -> LinkPreview? {
+        guard let file = directory?.appendingPathComponent(key + ".plist"),
+              let data = try? Data(contentsOf: file) else { return nil }
+        return try? PropertyListDecoder().decode(LinkPreview.self, from: data)
+    }
+
+    private nonisolated static func writeDisk(_ preview: LinkPreview, key: String) async {
+        guard let directory else { return }
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        guard let data = try? encoder.encode(preview) else { return }
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? data.write(to: directory.appendingPathComponent(key + ".plist"), options: .atomic)
+    }
+}

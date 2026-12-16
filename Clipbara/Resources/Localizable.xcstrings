@@ -4277,6 +4277,34 @@
         }
       }
     },
+    "Loads the title and image of copied links from their websites. Links that look like sign-in, password reset or unsubscribe links are not loaded." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carga el título y la imagen de los enlaces copiados desde sus sitios web. Los enlaces que parecen de inicio de sesión, restablecimiento de contraseña o baja de suscripción no se cargan."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복사한 링크의 제목과 이미지를 해당 웹사이트에서 불러옵니다. 로그인, 비밀번호 재설정, 구독 취소 링크로 보이는 주소는 불러오지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从网站加载所复制链接的标题和图片。看起来像登录、重置密码或退订的链接不会加载。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從網站載入所複製連結的標題和影像。看起來像登入、重設密碼或取消訂閱的連結不會載入。"
+          }
+        }
+      }
+    },
     "Main Screen" : {
       "localizations" : {
         "es" : {
@@ -6152,6 +6180,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在選單列顯示圖示"
+          }
+        }
+      }
+    },
+    "Show Link Previews" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar vistas previas de enlaces"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "링크 미리보기 표시"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示链接预览"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示連結預覽"
           }
         }
       }

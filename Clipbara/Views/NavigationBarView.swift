@@ -364,6 +364,7 @@ struct NavigationBarView: View {
             modelContext.delete(item)
         }
         try? modelContext.save()
+        LinkPreviewStore.shared.removeAll()
     }
 
     private func addDroppedClip(from providers: [NSItemProvider], to pinboardId: UUID) -> Bool {

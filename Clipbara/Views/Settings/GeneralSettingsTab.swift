@@ -180,6 +180,7 @@ struct GeneralSettingsTab: View {
             modelContext.delete(item)
         }
         try? modelContext.save()
+        LinkPreviewStore.shared.removeAll()
         appState.clipboardMonitor.refreshLatestItems()
     }
 
