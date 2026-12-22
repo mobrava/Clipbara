@@ -41,9 +41,9 @@
 <main>
   <p style="font-size:15px;margin-bottom:30px"><a href="./">Clipbara home</a> · <a href="./ko/" lang="ko">한국어 홈페이지</a></p>
   <h1>Privacy Policy</h1>
-  <p class="updated">Clipbara for Mac and iPhone · Last updated September 27, 2026</p>
+  <p class="updated">Clipbara for Mac and iPhone · Last updated December 22, 2026</p>
 
-  <p class="summary">Clipbara does not collect or share any of your data. Your clips stay on your devices, and reach your own iCloud account only if you turn on iCloud sync.</p>
+  <p class="summary">Clipbara does not collect or share any of your data. Your clips stay on your devices, and reach your own iCloud account only if you turn on iCloud sync. If you turn on link previews on Mac, Clipbara also contacts the websites of links you copied.</p>
 
   <h2>What Clipbara stores</h2>
   <p>Clipbara is a clipboard manager. On a Mac, when you copy something, it saves that clip
@@ -61,6 +61,16 @@
     <li>Data in iCloud is also covered by <a href="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</a>.</li>
   </ul>
 
+  <h2>Link previews (optional, Mac)</h2>
+  <p>Clipbara for Mac can show the title and image of a copied link on its card. This is off
+  until you turn on "Show Link Previews" in Settings &gt; Privacy.</p>
+  <ul>
+    <li>When it is on and a link card is shown, Clipbara loads that link from its website, much like opening it in a browser. The website receives the address of the link and your IP address.</li>
+    <li>For links to posts on X, Clipbara also sends the link to X to get the text of the post.</li>
+    <li>Links that look like sign-in, password reset, or unsubscribe links, and links into a local network, are not loaded. This check goes by the address, so it cannot catch every private link.</li>
+    <li>Previews are kept in a cache on your Mac. Turning the setting off or clearing your history deletes them. Nothing about your links is sent to the developer.</li>
+  </ul>
+
   <h2>The Clipbara keyboard (iPhone)</h2>
   <p>The keyboard only inserts clips you choose. It does not record or send what you type.
   Without Full Access it shows the clips the app last shared with it. With Full Access and
@@ -69,16 +79,17 @@
   <h2>What Clipbara does not do</h2>
   <ul>
     <li>No Clipbara accounts or sign-in</li>
-    <li>No developer servers: your clips are never sent to the developer or anyone else</li>
+    <li>No developer servers: your clips are never sent to the developer</li>
     <li>No analytics, telemetry, or usage tracking</li>
     <li>No advertising or third-party SDKs</li>
   </ul>
 
   <h2>Network access</h2>
-  <p>The App Store editions use the network only for iCloud sync, and only when you turn it on.</p>
+  <p>The App Store editions use the network for iCloud sync and, on Mac, link previews. Both are off
+  until you turn them on. Purchases and app updates go through Apple's App Store.</p>
   <p>The direct-download (GitHub) edition for Mac has no iCloud sync. It connects to the
-  network for one purpose only: checking for app updates via the open-source Sparkle
-  framework. No personal data or clipboard content is included in update checks.</p>
+  network to check for app updates via the open-source Sparkle framework and, if you turn
+  them on, to load link previews. No personal data or clipboard content is included in update checks.</p>
 
   <h2>Your controls</h2>
   <ul>
@@ -86,6 +97,7 @@
     <li><strong>History limit:</strong> cap how many clips are kept; older clips are deleted automatically.</li>
     <li><strong>Delete anytime:</strong> remove individual clips or clear the entire history from the app.</li>
     <li><strong>Local backup:</strong> export and import your data as a JSON file that you control (Mac).</li>
+    <li><strong>Link previews:</strong> turn them on or off in Settings &gt; Privacy (Mac).</li>
     <li><strong>iCloud sync:</strong> turn it on or off, or delete Clipbara's iCloud data, in Settings.</li>
   </ul>
 
