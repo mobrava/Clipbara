@@ -106,6 +106,7 @@ Both global shortcuts and the Quick Look key can be changed in **Settings > Shor
 - Search by content or title, with filters for type and date
 - Pinboards for the clips you keep reusing, with clips movable between them
 - Quick Look preview without leaving the panel, and text editing inside it
+- Optional link previews with the title and image of the page
 - Paste as plain text, always or per paste
 - Optional pasting into the active app
 - Clip Queue: copy several things, then paste them back in order with <kbd>⌘</kbd> <kbd>V</kbd>
@@ -132,7 +133,7 @@ Both global shortcuts and the Quick Look key can be changed in **Settings > Shor
 
 History is stored on your Mac with SwiftData. It leaves the Mac only if you turn on iCloud sync in the App Store build, and then it goes to your own private iCloud database, not to a server of ours. Sync is off until you turn it on. No account, no server, no analytics.
 
-Everything except sync works offline. The DMG build reaches the network for one thing, Sparkle update checks, and the App Store build ships without an updater.
+Everything except sync and link previews works offline. Link previews are off until you turn on **Settings > Privacy > Show Link Previews**; Clipbara then loads the links you copied from their websites to show a title and image. Other than that, the DMG build reaches the network only for Sparkle update checks, and the App Store build ships without an updater.
 
 Add a password manager, or any other app, under **Settings > Privacy > Excluded Apps** and nothing copied from it is recorded.
 
