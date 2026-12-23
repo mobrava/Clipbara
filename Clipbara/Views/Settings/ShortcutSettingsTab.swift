@@ -12,7 +12,11 @@ struct ShortcutSettingsTab: View {
                     KeyboardShortcuts.Recorder(for: .toggleClipQueue)
                 } label: {
                     Text("Start or End Clip Queue")
+                    #if APPSTORE
                     Text("While the queue is on, everything you copy joins it, and each \u{2318}V pastes the next item in order.")
+                    #else
+                    Text("Start with the selected content, then use ⌘C to add items and ⌘V to paste in order. Press the shortcut again to end. Copying the selection requires Accessibility permission.")
+                    #endif
                 }
                 LabeledContent("Clear All History") {
                     KeyboardShortcuts.Recorder(for: .clearHistory)

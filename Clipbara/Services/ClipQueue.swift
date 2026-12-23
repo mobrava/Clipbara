@@ -25,6 +25,7 @@ final class ClipQueue {
         }
     }
 
+    @ObservationIgnored private var startingChange = 0
     @ObservationIgnored private weak var appState: AppState?
     @ObservationIgnored private let board = ClipQueuePasteboard()
     @ObservationIgnored private var activationObserver: NSObjectProtocol?
@@ -49,6 +50,7 @@ final class ClipQueue {
 
     func start() {
         guard !isActive else { return }
+        startingChange = NSPasteboard.general.changeCount
         isActive = true
         list.removeAll()
         observeActivations()
@@ -73,8 +75,8 @@ final class ClipQueue {
     }
 
     /// A copy Clipbara just recorded.
-    func capture(_ item: ClipboardItem) {
-        guard isActive else { return }
+    func capture(_ item: ClipboardItem, change: Int) {
+        guard isActive, change > startingChange else { return }
         // A snapshot, so pruning or deleting history can't pull the model out
         // from under the list.
         list.append(item.detachedCopy())
@@ -99,6 +101,7 @@ final class ClipQueue {
         guard isActive, let next = list.next, let appState else { return }
         appState.clipboardMonitor.skipNextChange()
         board.place(appState.pasteService.contents(for: next.item, asPlainText: asPlainText))
+        appState.clipboardMonitor.didWriteQueueItem()
         placed = next.item
     }
 
@@ -106,6 +109,7 @@ final class ClipQueue {
         guard let appState else { return }
         appState.clipboardMonitor.skipNextChange()
         appState.pasteService.write(item: item, asPlainText: asPlainText)
+        appState.clipboardMonitor.didWriteQueueItem()
     }
 
     private func userDidPaste() {
