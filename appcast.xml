@@ -6,6 +6,25 @@
     <description>Most recent changes with links to updates.</description>
     <language>en</language>
     <item>
+      <title>Version 1.5.8</title>
+      <sparkle:version>55</sparkle:version>
+      <sparkle:shortVersionString>1.5.8</sparkle:shortVersionString>
+      <description><![CDATA[
+<ul>
+<li>Link previews: link cards can show the title and image of the page. This is off by default; turn on Show Link Previews in Settings &gt; Privacy. Clipbara then loads the links you copied from their websites.</li>
+<li>Clipbara uses less memory, especially with images and a long history.</li>
+<li>With a long history, copying and opening your history are quicker.</li>
+</ul>
+]]></description>
+      <pubDate>Wed, 23 Dec 2026 00:40:47 +0000</pubDate>
+      <enclosure
+        url="https://github.com/mobrava/Clipbara/releases/download/v1.5.8/Clipbara-v1.5.8.dmg"
+        type="application/octet-stream"
+        sparkle:edSignature="GEA9raN+o2rJDlY5wPeA/Qz7KZIzb+DdgoNF0GVLA8UcUZpP8/EBZt7dQkjR0JuehXvhs7d5qrTQtlkY55uTBQ=="
+        length="3699318"
+      />
+    </item>
+    <item>
       <title>Version 1.5.7</title>
       <sparkle:version>53</sparkle:version>
       <sparkle:shortVersionString>1.5.7</sparkle:shortVersionString>
