@@ -106,6 +106,80 @@ final class ClipQueuePasteboardTests: XCTestCase {
         XCTAssertFalse(board.ownsClipboard)
     }
 
+    func testOnlyPlainCommandVCounts() throws {
+        func matches(_ flags: NSEvent.ModifierFlags, repeating: Bool = false) throws -> Bool {
+            let event = try XCTUnwrap(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
+                windowNumber: 0, context: nil, characters: "v", charactersIgnoringModifiers: "v",
+                isARepeat: repeating, keyCode: PasteKeyCode.current()
+            ))
+            return ClipQueuePasteboard.isPasteShortcut(event)
+        }
+        XCTAssertTrue(try matches(.command))
+        XCTAssertTrue(try matches([.command, .capsLock]))
+        XCTAssertFalse(try matches(.command, repeating: true))
+        XCTAssertFalse(try matches([.command, .shift]))
+        XCTAssertFalse(try matches([.command, .control]))
+        XCTAssertFalse(try matches([.command, .option]))
+        XCTAssertFalse(try matches([]))
+    }
+
+    func testShortcutAdvancesAfterBackgroundReadWithoutRearming() async throws {
+        board.usesPasteShortcut = true
+        for (index, text) in ["a", "b", "c"].enumerated() {
+            place(text)
+            XCTAssertEqual(pasteboard.string(forType: .string), text)
+            try await Task.sleep(for: .milliseconds(160))
+            XCTAssertEqual(replaces, 0)
+            XCTAssertEqual(pastes, index)
+            board.notePasteShortcut()
+            XCTAssertEqual(pasteboard.string(forType: .string), text)
+            try await settle()
+            XCTAssertEqual(pastes, index + 1)
+        }
+    }
+
+    func testOnlyOneSignalAdvancesTheQueue() async throws {
+        board.usesPasteShortcut = true
+        place("a")
+        pressPaste()
+        board.notePasteShortcut()
+        _ = pasteboard.string(forType: .string)
+        board.notePasteShortcut()
+        try await settle()
+        XCTAssertEqual(pastes, 1)
+        XCTAssertEqual(replaces, 0)
+    }
+
+    func testStaleShortcutDoesNotConsumeANewPlacement() async throws {
+        board.usesPasteShortcut = true
+        place("a")
+        _ = pasteboard.string(forType: .string)
+        board.notePasteShortcut()
+        place("b")
+        _ = pasteboard.string(forType: .string)
+        try await settle()
+        XCTAssertEqual(pastes, 0)
+        board.notePasteShortcut()
+        board.reset()
+        try await settle()
+        XCTAssertEqual(pastes, 0)
+    }
+
+    func testShortcutWithUnrelatedClipboardOrNoReadDoesNotAdvance() async throws {
+        board.usesPasteShortcut = true
+        place("a")
+        board.notePasteShortcut()
+        try await settle()
+        XCTAssertEqual(pastes, 0)
+        _ = pasteboard.string(forType: .string)
+        pasteboard.clearContents()
+        pasteboard.setString("external", forType: .string)
+        board.notePasteShortcut()
+        try await settle()
+        XCTAssertEqual(pastes, 0)
+    }
+
     // MARK: - Reads that aren't pastes (#78)
 
     func testAReadWithoutAKeyPutsTheItemBackInstead() async throws {
