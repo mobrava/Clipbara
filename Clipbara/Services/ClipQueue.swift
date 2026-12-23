@@ -12,6 +12,8 @@ import AppKit
 @MainActor
 @Observable
 final class ClipQueue {
+    nonisolated static let endAfterLastPasteKey = "endClipQueueAfterLastPaste"
+
     private(set) var isActive = false
     private(set) var list = ClipQueueList<ClipboardItem>()
 
@@ -108,6 +110,11 @@ final class ClipQueue {
 
     private func userDidPaste() {
         guard isActive, list.consumeNext() != nil else { return }
+        // Starting empty or removing the last item manually isn't a paste.
+        if list.isEmpty, UserDefaults.standard.bool(forKey: Self.endAfterLastPasteKey) {
+            stop()
+            return
+        }
         // Don't write over something copied right after the paste.
         guard board.holdsQueueItem else { return }
         lineUpNext()
