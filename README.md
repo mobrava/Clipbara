@@ -109,7 +109,7 @@ Both global shortcuts and the Quick Look key can be changed in **Settings > Shor
 - Optional link previews with the title and image of the page
 - Paste as plain text, always or per paste
 - Optional pasting into the active app
-- Clip Queue: copy several things, then paste them back in order with <kbd>⌘</kbd> <kbd>V</kbd>
+- Clip Queue: copy several things, then paste them back in order with <kbd>⌘</kbd> <kbd>V</kbd>. To close the queue automatically, turn on **Settings > Pasting > End Clip Queue After the Last Paste** (off by default).
 - `clipbara://open`, `clipbara://toggle`, and `clipbara://queue` links for launchers such as Raycast, Alfred, or Shortcuts
 - A hideable menu bar icon, and a panel that can open without animation
 - English, Korean, Simplified Chinese, and Spanish

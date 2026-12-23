@@ -2889,6 +2889,34 @@
         }
       }
     },
+    "End Clip Queue After the Last Paste" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finalizar la cola de clips al pegar el último elemento"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마지막 항목을 붙여넣으면 클립 대기열 종료"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴完最后一项后自动关闭剪贴队列"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼上最後一個項目後自動關閉剪貼佇列"
+          }
+        }
+      }
+    },
     "Everything you copy, saved automatically.\nFind it and paste it again whenever you need." : {
       "localizations" : {
         "es" : {

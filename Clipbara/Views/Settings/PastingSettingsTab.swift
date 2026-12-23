@@ -2,6 +2,7 @@ import Combine
 import SwiftUI
 
 struct PastingSettingsTab: View {
+    @AppStorage(ClipQueue.endAfterLastPasteKey) private var endAfterLastPaste = false
     @AppStorage(PasteService.alwaysPlainTextDefaultsKey) private var alwaysPastePlainText: Bool = false
     @AppStorage(DirectPaste.enabledDefaultsKey) private var pasteIntoActiveApp: Bool = false
     @State private var hasPastePermission = DirectPaste.hasPermission
@@ -17,6 +18,8 @@ struct PastingSettingsTab: View {
                         + Text(verbatim: " ")
                         + Text("Hold \u{21e7} while pasting to switch for a single paste.")
                 }
+
+                Toggle("End Clip Queue After the Last Paste", isOn: $endAfterLastPaste)
 
                 Toggle(isOn: $pasteIntoActiveApp) {
                     Text("Paste into the Active App")
