@@ -48,7 +48,7 @@ struct PastingSettingsTab: View {
                 #if !APPSTORE
                 Toggle(isOn: $enhancedClipQueue) {
                     Text("Enhanced Clip Queue")
-                    Text("Watch for ⌘V only while the queue is on. Try this if other apps read the clipboard and the queue repeats items. Requires Accessibility permission.")
+                    Text("Watch for ⌘V and ⌥⇧⌘V only while the queue is on. Try this if other apps read the clipboard and the queue repeats items. Requires Accessibility permission.")
                 }
                 .onChange(of: enhancedClipQueue) { _, isOn in
                     if isOn, !DirectPaste.hasPermission {

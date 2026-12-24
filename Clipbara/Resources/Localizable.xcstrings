@@ -7852,30 +7852,30 @@
         }
       }
     },
-    "Watch for ⌘V only while the queue is on. Try this if other apps read the clipboard and the queue repeats items. Requires Accessibility permission." : {
+    "Watch for ⌘V and ⌥⇧⌘V only while the queue is on. Try this if other apps read the clipboard and the queue repeats items. Requires Accessibility permission." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Detecta ⌘V solo con la cola activa. Prueba esta opción si otras apps leen el portapapeles y la cola repite elementos. Requiere permiso de Accesibilidad."
+            "value" : "Detecta ⌘V y ⌥⇧⌘V solo con la cola activa. Prueba esta opción si otras apps leen el portapapeles y la cola repite elementos. Requiere permiso de Accesibilidad."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "대기열이 켜져 있을 때만 ⌘V를 감지합니다. 다른 앱이 클립보드를 읽어 같은 항목이 반복되면 사용해 보세요. 손쉬운 사용 권한이 필요합니다."
+            "value" : "대기열이 켜져 있을 때만 ⌘V와 ⌥⇧⌘V를 감지합니다. 다른 앱이 클립보드를 읽어 같은 항목이 반복되면 사용해 보세요. 손쉬운 사용 권한이 필요합니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅在队列开启时监听 ⌘V。如果其他应用读取剪贴板导致队列重复粘贴同一项，可尝试开启。需要辅助功能权限。"
+            "value" : "仅在队列开启时监听 ⌘V 和 ⌥⇧⌘V。如果其他应用读取剪贴板导致队列重复粘贴同一项，可尝试开启。需要辅助功能权限。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "僅在佇列開啟時偵測 ⌘V。若其他 App 讀取剪貼板導致佇列重複貼上同一項目，可嘗試開啟。需要輔助使用權限。"
+            "value" : "僅在佇列開啟時偵測 ⌘V 和 ⌥⇧⌘V。若其他 App 讀取剪貼板導致佇列重複貼上同一項目，可嘗試開啟。需要輔助使用權限。"
           }
         }
       }
