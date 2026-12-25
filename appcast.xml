@@ -6,6 +6,24 @@
     <description>Most recent changes with links to updates.</description>
     <language>en</language>
     <item>
+      <title>Version 1.5.9</title>
+      <sparkle:version>57</sparkle:version>
+      <sparkle:shortVersionString>1.5.9</sparkle:shortVersionString>
+      <description><![CDATA[
+<ul>
+<li>Fixed: if you turned link previews off while one was loading and then on again, that link stayed without a preview until you reopened Clipbara.</li>
+<li>When you delete a link, its saved preview title and image are now deleted too, unless another clip has the same link.</li>
+</ul>
+]]></description>
+      <pubDate>Fri, 25 Dec 2026 01:07:43 +0000</pubDate>
+      <enclosure
+        url="https://github.com/mobrava/Clipbara/releases/download/v1.5.9/Clipbara-v1.5.9.dmg"
+        type="application/octet-stream"
+        sparkle:edSignature="Iutz77GEilP0wSFlyFwpWCMofTnFnd31Nb04ZzA2LtDYHOT/PkQoFdFQ/4pSP1gPCra7QH/l7Upw9MxRpCvRAA=="
+        length="3717692"
+      />
+    </item>
+    <item>
       <title>Version 1.5.8</title>
       <sparkle:version>55</sparkle:version>
       <sparkle:shortVersionString>1.5.8</sparkle:shortVersionString>
