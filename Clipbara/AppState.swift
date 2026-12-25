@@ -68,6 +68,7 @@ final class AppState {
         hasStarted = true
         self.modelContainer = modelContainer
         ImageByteCounts.shared.start(container: modelContainer)
+        LinkPreviewStore.shared.start(container: modelContainer)
         clipQueue.attach(to: self)
         URLCommandHandler.shared.install(appState: self)
         clipboardMonitor.onCapture = { [weak self] item in

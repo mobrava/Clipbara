@@ -12,7 +12,7 @@ struct LinkCardContent: View {
         self.searchText = searchText
         // Start with a preview already in memory so reopening the panel
         // doesn't flash the plain card first.
-        if LinkPreviewPolicy.isEnabled, let url = Self.url(from: item.textContent) {
+        if LinkPreviewPolicy.isEnabled, let url = LinkPreviewStore.url(from: item.textContent) {
             _preview = State(initialValue: LinkPreviewStore.shared.cachedEntry(for: url))
         }
     }
@@ -24,12 +24,6 @@ struct LinkCardContent: View {
     private var domain: String {
         guard let url = URL(string: urlString) else { return urlString }
         return url.host ?? urlString
-    }
-
-    private static func url(from text: String?) -> URL? {
-        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !text.isEmpty else { return nil }
-        return URL(string: text)
     }
 
     private var textColor: Color {
@@ -51,7 +45,7 @@ struct LinkCardContent: View {
 
     private func loadPreview() async {
         guard showsPreviews,
-              let url = Self.url(from: urlString),
+              let url = LinkPreviewStore.url(from: urlString),
               LinkPreviewPolicy.shouldFetch(url) else {
             preview = nil
             return
@@ -121,7 +115,7 @@ struct LinkCardContent: View {
     /// An X post's title is its text, so it gets a third line under the image.
     private func titleLineLimit(hasImage: Bool) -> Int {
         guard hasImage else { return 4 }
-        if let url = Self.url(from: urlString), XPostEmbed.isPost(url) { return 3 }
+        if let url = LinkPreviewStore.url(from: urlString), XPostEmbed.isPost(url) { return 3 }
         return 2
     }
 
