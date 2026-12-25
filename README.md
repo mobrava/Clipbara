@@ -137,13 +137,17 @@ Everything except sync and link previews works offline. Link previews are off un
 
 Add a password manager, or any other app, under **Settings > Privacy > Excluded Apps** and nothing copied from it is recorded.
 
-Clipbara needs Accessibility permission only if you turn on pasting into the active app, which presses <kbd>⌘</kbd> <kbd>V</kbd> in other apps. Nothing else uses it. Clip Queue needs no permission: it notices a paste when the other app reads the clipboard.
+Clip Queue works without Accessibility permission. Some optional actions, including **Paste into the Active App**, need this permission.
 
 ## FAQ
 
 ### Why doesn't Clipbara paste into the app for me?
 
 By default, picking a clip puts it on the clipboard and closes the panel, and you press <kbd>⌘</kbd> <kbd>V</kbd> yourself. Turn on **Settings > Pasting > Paste into the Active App** and Clipbara presses <kbd>⌘</kbd> <kbd>V</kbd> for you. That needs Accessibility permission in **System Settings > Privacy & Security > Accessibility**, and Settings shows whether it is on. Both builds have this option since 1.5.6.
+
+### How can I copy the first selection when I start Clip Queue?
+
+On DMG and Homebrew builds, starting a queue with its keyboard shortcut also asks the frontmost app to copy the selection as the first item. This step needs Accessibility permission, as does **Paste into the Active App**. Without permission, copy the first item yourself. To start without copying, use the menu bar or `clipbara://queue`. Press the shortcut again to end the queue.
 
 ### I hid the menu bar icon. How do I get back to Settings?
 

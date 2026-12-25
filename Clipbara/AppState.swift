@@ -71,8 +71,8 @@ final class AppState {
         LinkPreviewStore.shared.start(container: modelContainer)
         clipQueue.attach(to: self)
         URLCommandHandler.shared.install(appState: self)
-        clipboardMonitor.onCapture = { [weak self] item in
-            self?.clipQueue.capture(item)
+        clipboardMonitor.onCapture = { [weak self] item, change in
+            self?.clipQueue.capture(item, change: change)
         }
         clipboardMonitor.start(modelContext: modelContext)
         ReviewPrompter.noteLaunch()
@@ -274,6 +274,13 @@ final class AppState {
         KeyboardShortcuts.onKeyDown(for: .toggleClipQueue) { [weak self] in
             Task { @MainActor in
                 guard let self, self.queueHotkeyFilter.accept() else { return }
+                #if !APPSTORE
+                if !self.clipQueue.isActive, let source = NSWorkspace.shared.frontmostApplication {
+                    self.toggleClipQueue()
+                    self.clipboardMonitor.collectSelection(from: source)
+                    return
+                }
+                #endif
                 self.toggleClipQueue()
             }
         }

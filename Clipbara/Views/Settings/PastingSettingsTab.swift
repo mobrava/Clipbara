@@ -25,7 +25,7 @@ struct PastingSettingsTab: View {
                     Text("Paste into the Active App")
                     Text("Clicking a clip or pressing Return pastes it where you were typing. When off, the clip is only copied.")
                         + Text(verbatim: " ")
-                        + Text("After the panel closes, Clipbara presses \u{2318}V for you. This needs Accessibility permission, which is used for nothing else.")
+                        + Text("After the panel closes, Clipbara presses \u{2318}V for you. This needs Accessibility permission.")
                 }
                 .onChange(of: pasteIntoActiveApp) { _, isOn in
                     if isOn, !DirectPaste.hasPermission {

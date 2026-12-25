@@ -18,7 +18,7 @@ final class ClipboardMonitor {
     var isMonitoring: Bool = false
     /// Called with every copy Clipbara records, including one that matched a
     /// clip copied moments earlier. The Clip Queue collects from here.
-    @ObservationIgnored var onCapture: ((ClipboardItem) -> Void)?
+    @ObservationIgnored var onCapture: ((ClipboardItem, Int) -> Void)?
     var historyLimit: Int {
         get { UserDefaults.standard.object(forKey: "historyLimit") as? Int ?? 500 }
         set { UserDefaults.standard.set(newValue, forKey: "historyLimit") }
@@ -46,6 +46,35 @@ final class ClipboardMonitor {
 
     func toggle() {
         if isMonitoring { stop() } else if let ctx = modelContext { start(modelContext: ctx) }
+    }
+
+    #if !APPSTORE
+    /// Read the first copy promptly, before the next manual ⌘C. Use the
+    /// normal classifier, exclusions and deduplication, not a second queue writer.
+    func collectSelection(from app: NSRunningApplication) {
+        guard isMonitoring, !excludedBundleIds.contains(app.bundleIdentifier ?? "") else { return }
+        // Finish processing any previous write before issuing a new copy.
+        poll()
+        let count = NSPasteboard.general.changeCount
+        guard DirectPaste.copySelection(from: app) else { return }
+        Task { [weak self] in
+            for _ in 0..<25 {
+                try? await Task.sleep(for: .milliseconds(20))
+                guard let self, self.isMonitoring, self.lastChangeCount <= count else { return }
+                if NSPasteboard.general.changeCount != count && !self.isPreparingImage {
+                    self.poll()
+                    return
+                }
+            }
+        }
+    }
+    #endif
+
+    // A subsequent external copy may arrive before the next 500 ms poll.
+    // Ignore just the queue's own write, not the next observed change.
+    func didWriteQueueItem() {
+        lastChangeCount = NSPasteboard.general.changeCount
+        shouldSkipNextChange = false
     }
 
     private func poll() {
@@ -79,7 +108,7 @@ final class ClipboardMonitor {
 
         guard content.contentType == .image else {
             store(content, hash: Self.hash(of: content.rawData), thumbnail: nil,
-                  sourceAppName: sourceAppName, sourceAppBundleId: sourceAppBundleId)
+                  sourceAppName: sourceAppName, sourceAppBundleId: sourceAppBundleId, change: currentCount)
             return
         }
 
@@ -92,7 +121,7 @@ final class ClipboardMonitor {
             }.value
             isPreparingImage = false
             store(content, hash: prepared.hash, thumbnail: prepared.thumbnail,
-                  sourceAppName: sourceAppName, sourceAppBundleId: sourceAppBundleId)
+                  sourceAppName: sourceAppName, sourceAppBundleId: sourceAppBundleId, change: currentCount)
         }
     }
 
@@ -101,11 +130,12 @@ final class ClipboardMonitor {
         hash: String,
         thumbnail: Data?,
         sourceAppName: String?,
-        sourceAppBundleId: String?
+        sourceAppBundleId: String?,
+        change: Int
     ) {
         // Duplicate check within last 10 seconds
         if let recent = recentDuplicate(hash: hash) {
-            onCapture?(recent)
+            onCapture?(recent, change)
             return
         }
 
@@ -128,7 +158,7 @@ final class ClipboardMonitor {
         if let modelContext {
             HistoryRetention.deleteExpired(in: modelContext)
         }
-        onCapture?(item)
+        onCapture?(item, change)
     }
 
     private nonisolated static func hash(of data: Data) -> String {

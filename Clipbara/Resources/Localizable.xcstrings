@@ -982,30 +982,30 @@
         }
       }
     },
-    "After the panel closes, Clipbara presses ⌘V for you. This needs Accessibility permission, which is used for nothing else." : {
+    "After the panel closes, Clipbara presses ⌘V for you. This needs Accessibility permission." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Después de que el panel se cierre, Clipbara presiona ⌘V por ti. Esto requiere permiso de Accesibilidad, que no se usa para nada más."
+            "value" : "Después de que el panel se cierre, Clipbara presiona ⌘V por ti. Esto requiere permiso de Accesibilidad."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "패널이 닫히면 Clipbara가 ⌘V를 대신 누릅니다. 이를 위해 손쉬운 사용 권한이 필요하며, 다른 용도로는 쓰지 않습니다."
+            "value" : "패널이 닫히면 Clipbara가 ⌘V를 대신 누릅니다. 이를 위해 손쉬운 사용 권한이 필요합니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "面板关闭后，Clipbara 会替你按下 ⌘V。这需要辅助功能权限，且不会用于其他用途。"
+            "value" : "面板关闭后，Clipbara 会替你按下 ⌘V。这需要辅助功能权限。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "面板關閉後，Clipbara 會替你按下 ⌘V。這需要輔助使用權限，且不會用於其他用途。"
+            "value" : "面板關閉後，Clipbara 會替你按下 ⌘V。這需要輔助使用權限。"
           }
         }
       }
@@ -6552,6 +6552,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開始使用 Clipbara"
+          }
+        }
+      }
+    },
+    "Start with the selected content, then use ⌘C to add items and ⌘V to paste in order. Press the shortcut again to end. Copying the selection requires Accessibility permission." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empieza con la selección. Usa ⌘C para añadir y ⌘V para pegar en orden. Repite el atajo para terminar. Copiar la selección requiere permiso de Accesibilidad."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 내용으로 시작합니다. ⌘C로 추가하고 ⌘V로 순서대로 붙여넣습니다. 단축키를 다시 누르면 종료됩니다. 선택한 내용을 복사하려면 손쉬운 사용 권한이 필요합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用快捷键开启时，自动复制选中内容作为第一项（需要辅助功能权限）。用 ⌘C 追加，⌘V 依次粘贴。再按一次快捷键结束队列。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用快速鍵開啟時，自動複製所選內容作為第一項（需要輔助使用權限）。用 ⌘C 加入、⌘V 依序貼上。再按一次快速鍵結束佇列。"
           }
         }
       }
