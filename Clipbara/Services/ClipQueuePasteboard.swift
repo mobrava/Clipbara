@@ -66,6 +66,41 @@ final class ClipQueuePasteboard: NSObject, NSPasteboardItemDataProvider {
     var onReplace: (() -> Void)?
     var keyboard: @MainActor () -> Keyboard = Keyboard.current
 
+    #if !APPSTORE
+    // In shortcut mode a background reader can cache the promised data.
+    // Don't re-place it: the next ⌘V can still consume that exact placement.
+    var usesPasteShortcut = false
+    private var shortcutDeadline: ContinuousClock.Instant?
+
+    static func isPasteShortcut(_ event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        guard modifiers == .command || modifiers == [.command, .option, .shift] else { return false }
+        return !event.isARepeat && event.keyCode == PasteKeyCode.current()
+    }
+
+    func notePasteShortcut() {
+        guard usesPasteShortcut, ownsClipboard, pending == nil else { return }
+        if handledPlacement == placement {
+            // Already cached: another provider callback may never arrive.
+            settleShortcutPaste()
+        } else {
+            // A slow destination can request the first type after settleDelay.
+            shortcutDeadline = .now.advanced(by: .seconds(Self.pasteKeyWindow))
+        }
+    }
+
+    private func settleShortcutPaste() {
+        shortcutDeadline = nil
+        pending = Task { [weak self] in
+            try? await Task.sleep(for: Self.settleDelay)
+            guard !Task.isCancelled, let self else { return }
+            self.pending = nil
+            guard self.usesPasteShortcut, self.holdsQueueItem else { return }
+            self.onPaste?()
+        }
+    }
+    #endif
+
     private let pasteboard: NSPasteboard
 
     private var data: [NSPasteboard.PasteboardType: Data] = [:]
@@ -99,6 +134,9 @@ final class ClipQueuePasteboard: NSObject, NSPasteboardItemDataProvider {
     }
 
     func place(_ contents: [(NSPasteboard.PasteboardType, Data)]) {
+        #if !APPSTORE
+        shortcutDeadline = nil
+        #endif
         pending?.cancel()
         pending = nil
         placement += 1
@@ -120,6 +158,9 @@ final class ClipQueuePasteboard: NSObject, NSPasteboardItemDataProvider {
     }
 
     func reset() {
+        #if !APPSTORE
+        shortcutDeadline = nil
+        #endif
         pending?.cancel()
         pending = nil
         data = [:]
@@ -165,6 +206,14 @@ final class ClipQueuePasteboard: NSObject, NSPasteboardItemDataProvider {
         item.setData(value, forType: type)
         guard handledPlacement != placement else { return }
         handledPlacement = placement
+        #if !APPSTORE
+        if usesPasteShortcut {
+            if let shortcutDeadline, ContinuousClock.now < shortcutDeadline {
+                settleShortcutPaste()
+            }
+            return
+        }
+        #endif
 
         let now = Date()
         let justActivated = now.timeIntervalSince(lastActivation) < Self.activationWindow

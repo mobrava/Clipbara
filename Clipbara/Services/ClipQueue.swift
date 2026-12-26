@@ -3,7 +3,7 @@ import AppKit
 /// Clip Queue: while it is on, every copy joins the queue, and each ⌘V the
 /// user presses pastes the next one in order (#9).
 ///
-/// The item due next is always what sits on the clipboard, put there with its
+/// By default, the item due next is always what sits on the clipboard, put there with its
 /// data promised rather than written. When another app pastes, it asks for the
 /// data, and that request is the signal to line up the following item. This
 /// needs no permission, unlike watching the keyboard for ⌘V (App Review
@@ -32,6 +32,47 @@ final class ClipQueue {
     @ObservationIgnored private var placed: ClipboardItem?
     @ObservationIgnored private let window = ClipQueueWindowController()
 
+    #if !APPSTORE
+    nonisolated static let enhancedDefaultsKey = "enhancedClipQueue"
+    @ObservationIgnored private var keyMonitor: Any?
+    @ObservationIgnored private var permissionTimer: Timer?
+
+    func updateShortcutMonitoring() {
+        permissionTimer?.invalidate()
+        permissionTimer = nil
+        guard isActive, UserDefaults.standard.bool(forKey: Self.enhancedDefaultsKey) else {
+            setShortcutMonitoring(false)
+            return
+        }
+        setShortcutMonitoring(DirectPaste.hasPermission)
+        // A monitor installed before a grant doesn't receive events. Also
+        // revert to the permission-free path if access is revoked mid-queue.
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.setShortcutMonitoring(DirectPaste.hasPermission)
+            }
+        }
+    }
+
+    private func setShortcutMonitoring(_ enabled: Bool) {
+        guard enabled != (keyMonitor != nil) else { return }
+        if enabled {
+            keyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                MainActor.assumeIsolated {
+                    guard ClipQueuePasteboard.isPasteShortcut(event) else { return }
+                    self?.board.notePasteShortcut()
+                }
+            }
+        } else if let keyMonitor {
+            NSEvent.removeMonitor(keyMonitor)
+            self.keyMonitor = nil
+        }
+        board.usesPasteShortcut = keyMonitor != nil
+        // Cancel any pending read and re-arm cached data when changing modes.
+        if isActive, board.ownsClipboard { lineUpNext() }
+    }
+    #endif
+
     func attach(to appState: AppState) {
         self.appState = appState
         board.onPaste = { [weak self] in self?.userDidPaste() }
@@ -51,6 +92,9 @@ final class ClipQueue {
         guard !isActive else { return }
         isActive = true
         list.removeAll()
+        #if !APPSTORE
+        updateShortcutMonitoring()
+        #endif
         observeActivations()
         window.show(queue: self)
     }
@@ -58,6 +102,9 @@ final class ClipQueue {
     func stop() {
         guard isActive else { return }
         isActive = false
+        #if !APPSTORE
+        updateShortcutMonitoring()
+        #endif
         if let placed, board.ownsClipboard {
             // Leave real data behind, not a promise nobody will keep.
             write(placed)

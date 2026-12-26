@@ -982,30 +982,30 @@
         }
       }
     },
-    "After the panel closes, Clipbara presses ⌘V for you. This needs Accessibility permission, which is used for nothing else." : {
+    "After the panel closes, Clipbara presses ⌘V for you. This needs Accessibility permission." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Después de que el panel se cierre, Clipbara presiona ⌘V por ti. Esto requiere permiso de Accesibilidad, que no se usa para nada más."
+            "value" : "Después de que el panel se cierre, Clipbara presiona ⌘V por ti. Esto requiere permiso de Accesibilidad."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "패널이 닫히면 Clipbara가 ⌘V를 대신 누릅니다. 이를 위해 손쉬운 사용 권한이 필요하며, 다른 용도로는 쓰지 않습니다."
+            "value" : "패널이 닫히면 Clipbara가 ⌘V를 대신 누릅니다. 이를 위해 손쉬운 사용 권한이 필요합니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "面板关闭后，Clipbara 会替你按下 ⌘V。这需要辅助功能权限，且不会用于其他用途。"
+            "value" : "面板关闭后，Clipbara 会替你按下 ⌘V。这需要辅助功能权限。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "面板關閉後，Clipbara 會替你按下 ⌘V。這需要輔助使用權限，且不會用於其他用途。"
+            "value" : "面板關閉後，Clipbara 會替你按下 ⌘V。這需要輔助使用權限。"
           }
         }
       }
@@ -2941,6 +2941,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你複製的一切都會自動儲存。\n需要時隨時找到並再次貼上。"
+          }
+        }
+      }
+    },
+    "Enhanced Clip Queue" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cola de clips mejorada"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "향상된 클립 대기열"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "增强剪贴队列"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "增強剪貼佇列"
           }
         }
       }
@@ -7824,6 +7852,34 @@
         }
       }
     },
+    "Watch for ⌘V and ⌥⇧⌘V only while the queue is on. Try this if other apps read the clipboard and the queue repeats items. Requires Accessibility permission." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detecta ⌘V y ⌥⇧⌘V solo con la cola activa. Prueba esta opción si otras apps leen el portapapeles y la cola repite elementos. Requiere permiso de Accesibilidad."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대기열이 켜져 있을 때만 ⌘V와 ⌥⇧⌘V를 감지합니다. 다른 앱이 클립보드를 읽어 같은 항목이 반복되면 사용해 보세요. 손쉬운 사용 권한이 필요합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅在队列开启时监听 ⌘V 和 ⌥⇧⌘V。如果其他应用读取剪贴板导致队列重复粘贴同一项，可尝试开启。需要辅助功能权限。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅在佇列開啟時偵測 ⌘V 和 ⌥⇧⌘V。若其他 App 讀取剪貼板導致佇列重複貼上同一項目，可嘗試開啟。需要輔助使用權限。"
+          }
+        }
+      }
+    },
     "When the trial ends" : {
       "localizations" : {
         "es" : {
@@ -7876,6 +7932,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "佇列開啟時，複製的內容都會加入佇列，每按一次 ⌘V 就會按順序貼上下一項。"
+          }
+        }
+      }
+    },
+    "Without Accessibility permission, Clip Queue uses standard detection." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin permiso de Accesibilidad, la cola de clips usa la detección estándar."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "손쉬운 사용 권한이 없으면 클립 대기열은 기본 감지 방식을 사용합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未授权辅助功能，剪贴队列将使用默认检测方式。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未授予輔助使用權限，剪貼佇列將使用預設偵測方式。"
           }
         }
       }

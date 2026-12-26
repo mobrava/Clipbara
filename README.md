@@ -137,9 +137,13 @@ Everything except sync and link previews works offline. Link previews are off un
 
 Add a password manager, or any other app, under **Settings > Privacy > Excluded Apps** and nothing copied from it is recorded.
 
-Clipbara needs Accessibility permission only if you turn on pasting into the active app, which presses <kbd>⌘</kbd> <kbd>V</kbd> in other apps. Nothing else uses it. Clip Queue needs no permission: it notices a paste when the other app reads the clipboard.
+Clip Queue works without Accessibility permission. Some optional actions, including **Paste into the Active App**, need this permission.
 
 ## FAQ
+
+### Why does Clip Queue keep pasting the same item?
+
+If another app reads the clipboard in the background and ⌘V keeps pasting the same item, try **Settings > Pasting > Enhanced Clip Queue** (DMG and Homebrew only). It uses Accessibility permission to observe ⌘V and ⌥⇧⌘V (Paste and Match Style) in other apps only while the queue is active. It does not intercept keys or record typing. It advances on the shortcut, not confirmation that the destination inserted the text. Without permission it falls back to standard detection.
 
 ### Why doesn't Clipbara paste into the app for me?
 
