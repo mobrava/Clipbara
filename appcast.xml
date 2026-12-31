@@ -6,6 +6,24 @@
     <description>Most recent changes with links to updates.</description>
     <language>en</language>
     <item>
+      <title>Version 1.5.10</title>
+      <sparkle:version>59</sparkle:version>
+      <sparkle:shortVersionString>1.5.10</sparkle:shortVersionString>
+      <description><![CDATA[
+<ul>
+<li>Clip Queue can now close by itself after you paste the last item. Turn on End Clip Queue After the Last Paste in Settings &gt; Pasting. It's off by default.</li>
+<li>If another app reads the clipboard in the background and ⌘V keeps pasting the same item, turn on Enhanced Clip Queue in Settings &gt; Pasting. It needs Accessibility permission and is off by default.</li>
+</ul>
+]]></description>
+      <pubDate>Thu, 31 Dec 2026 00:35:49 +0000</pubDate>
+      <enclosure
+        url="https://github.com/mobrava/Clipbara/releases/download/v1.5.10/Clipbara-v1.5.10.dmg"
+        type="application/octet-stream"
+        sparkle:edSignature="JG4qBtAiij9XZIdy57AXZfHJTB/47YtvBd/VO/nP7ff8h22FPJVuikhksjJR2pQam8y3UOlDvfzcZThZXx1dBA=="
+        length="3726476"
+      />
+    </item>
+    <item>
       <title>Version 1.5.9</title>
       <sparkle:version>57</sparkle:version>
       <sparkle:shortVersionString>1.5.9</sparkle:shortVersionString>
