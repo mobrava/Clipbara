@@ -24,6 +24,7 @@ struct ClipbaraApp: App {
 
         let storeURL = StoreManager.resolveStoreURL()
         StoreManager.backupStore(at: storeURL)
+        StoreManager.addIndexes(at: storeURL)
 
         // Explicitly local. With iCloud entitlements (App Store build), the default
         // `.automatic` turns on SwiftData's own CloudKit mirroring, which this schema
