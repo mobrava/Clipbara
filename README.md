@@ -149,6 +149,10 @@ If another app reads the clipboard in the background and ⌘V keeps pasting the 
 
 By default, picking a clip puts it on the clipboard and closes the panel, and you press <kbd>⌘</kbd> <kbd>V</kbd> yourself. Turn on **Settings > Pasting > Paste into the Active App** and Clipbara presses <kbd>⌘</kbd> <kbd>V</kbd> for you. That needs Accessibility permission in **System Settings > Privacy & Security > Accessibility**, and Settings shows whether it is on. Both builds have this option since 1.5.6.
 
+### How can I copy the first selection when I start Clip Queue?
+
+On DMG and Homebrew builds, starting a queue with its keyboard shortcut also asks the frontmost app to copy the selection as the first item. This step needs Accessibility permission, as does **Paste into the Active App**. Without permission, copy the first item yourself. To start without copying, use the menu bar or `clipbara://queue`. Press the shortcut again to end the queue.
+
 ### I hid the menu bar icon. How do I get back to Settings?
 
 Open Clipbara again from Applications or Spotlight while it runs, and Settings opens. You can also press <kbd>⌘</kbd> <kbd>,</kbd> in the panel, or choose **Settings…** from its <kbd>…</kbd> menu.

@@ -64,6 +64,44 @@ enum DirectPaste {
         NSWorkspace.shared.open(url)
     }
 
+    #if !APPSTORE
+    /// Ask the original application to copy natively. Never use an old
+    /// clipboard value as a substitute for a selection.
+    static func copySelection(from app: NSRunningApplication) -> Bool {
+        guard app.isActive, app != .current else { return false }
+        guard hasPermission else {
+            requestPermission()
+            return false
+        }
+        let target = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(target, 0.12)
+        var focused: CFTypeRef?
+        if AXUIElementCopyAttributeValue(target, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
+           let focused {
+            let element = focused as! AXUIElement
+            AXUIElementSetMessagingTimeout(element, 0.12)
+            var range: CFTypeRef?
+            var selection = CFRange()
+            // Some code editors copy an entire line at an empty caret.
+            if AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &range) == .success,
+               let range, CFGetTypeID(range) == AXValueGetTypeID(),
+               AXValueGetValue(range as! AXValue, .cfRange, &selection), selection.length == 0 {
+                return false
+            }
+        }
+        // Non-text selections (e.g. Finder) may have no AX text range.
+        let key = PasteKeyCode.current(copying: true)
+        guard app.isActive,
+              let down = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: true),
+              let up = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: false) else { return false }
+        for event in [down, up] {
+            event.flags = CGEventFlags(rawValue: CGEventFlags.maskCommand.rawValue | 0x0000_0008)
+            event.postToPid(app.processIdentifier)
+        }
+        return true
+    }
+    #endif
+
     /// Sends ⌘V to whichever app has keyboard focus. Call only after the
     /// panel is off screen, or the panel itself receives it.
     @discardableResult

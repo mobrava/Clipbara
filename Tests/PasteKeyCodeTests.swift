@@ -13,6 +13,12 @@ final class PasteKeyCodeTests: XCTestCase {
         { map[$0] }
     }
 
+    func testCopyUsesTheCommandLayerCAndNeverFallsBackToV() {
+        XCTAssertEqual(PasteKeyCode.find(in: [layout([8: "C", 9: "v"])], copying: true), 8)
+        XCTAssertEqual(PasteKeyCode.find(in: [layout([8: "j", 34: "c"])], copying: true), 34)
+        XCTAssertEqual(PasteKeyCode.find(in: [], copying: true), 8)
+    }
+
     func testQwertyUsesTheVKey() {
         XCTAssertEqual(PasteKeyCode.find(in: [layout(qwerty)]), 9)
     }

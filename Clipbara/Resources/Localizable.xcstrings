@@ -6584,6 +6584,34 @@
         }
       }
     },
+    "Start with the selected content, then use ⌘C to add items and ⌘V to paste in order. Press the shortcut again to end. Copying the selection requires Accessibility permission." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empieza con la selección. Usa ⌘C para añadir y ⌘V para pegar en orden. Repite el atajo para terminar. Copiar la selección requiere permiso de Accesibilidad."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 내용으로 시작합니다. ⌘C로 추가하고 ⌘V로 순서대로 붙여넣습니다. 단축키를 다시 누르면 종료됩니다. 선택한 내용을 복사하려면 손쉬운 사용 권한이 필요합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用快捷键开启时，自动复制选中内容作为第一项（需要辅助功能权限）。用 ⌘C 追加，⌘V 依次粘贴。再按一次快捷键结束队列。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用快速鍵開啟時，自動複製所選內容作為第一項（需要輔助使用權限）。用 ⌘C 加入、⌘V 依序貼上。再按一次快速鍵結束佇列。"
+          }
+        }
+      }
+    },
     "Start or End Clip Queue" : {
       "localizations" : {
         "es" : {
